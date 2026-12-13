@@ -1,2 +1,24 @@
-# verso-hub
-Verso Hub • Estúdio de letras sincronizadas e packs para o Verso Studio, por linoney.
+# Verso Hub
+
+Site complementar ao Verso Studio 2.4.5. Os usuários podem criar e revisar letras sincronizadas, montar playlists ZIP e baixar packs publicados. A página não inclui gravações de terceiros. Os exemplos instrumentais são gerados no navegador.
+
+## Teste local
+
+Sirva a pasta do site via HTTP, por exemplo com `python -m http.server 8080`. Acesse http://localhost:8080. Abrir index.html diretamente permite montar packs, mas o worker da IA requer localhost ou HTTPS. A primeira transcrição baixa o modelo Whisper Small ou Base do Hugging Face e o runtime Transformers.js. O áudio é processado localmente. Um computador com pouca memória pode precisar do modelo Base. Revise palavras, entradas e silêncios antes de compartilhar.
+
+## Publicação
+
+No GitHub Pages, selecione a raiz da branch main como origem. Os arquivos estáticos funcionam sem compilação e sem chaves. Sem o serviço de autenticação e armazenamento, o site abre em modo local. O áudio em edição permanece na memória da aba. Baixe o ZIP antes de recarregar.
+
+## Ativar a comunidade
+
+1. Use um projeto Supabase dedicado. Execute supabase.sql uma vez no editor SQL. O script cria a tabela packs e o bucket privado verso-packs com regras de acesso por usuário. As publicações são acessíveis sem login. Apenas o proprietário pode excluir seus envios pelo site.
+2. Em Authentication, configure a URL final do site, incluindo a pasta do repositório e a barra final, como Site URL e URL permitida para retorno. Ative Google como provedor. Configure o cliente OAuth Web no Google Cloud com o endereço de retorno fornecido pelo Supabase. Coloque o segredo do Google somente no painel do Supabase.
+3. Em config.js preencha url e key com a URL do projeto e a chave pública publicável do Supabase. Nunca use uma chave service_role, senha ou segredo OAuth no repositório.
+4. Confira o login e a exclusão de um pack de teste com duas contas antes de divulgar. Configure cotas, moderação de uploads, remoção de conteúdo e limites de armazenamento antes de abrir a publicação irrestrita. A versão atual não inclui verificação antivírus nem equipe de moderação.
+
+## Packs
+
+Use MP3, M4A ou WAV junto com letras LRC de mesmo nome na raiz do ZIP. O site aceita também .esverso, .lrc.json, .verso e capas JPG ou PNG. Até 100 músicas. Leitura web limitada a 120 MB compactados e 200 MB descompactados. A publicação limita cada ZIP a 50 MB. Use o botão Importar ZIP do Verso no Windows para ouvir. Os arquivos de áudio e os textos devem ter autorização para distribuição.
+
+As bibliotecas vendorizadas incluem fflate e supabase-js. As licenças acompanham o código em vendor.

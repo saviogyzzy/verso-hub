@@ -1,0 +1,1 @@
+window.versoConfig={url:'',key:''}
