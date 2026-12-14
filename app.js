@@ -1,7 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id),cfg=window.versoConfig,db=cfg.url&&cfg.key?supabase.createClient(cfg.url,cfg.key):null
 let session,ctx,notice,selected=0,items=[],feed=[],audio=$('listen'),source,worker,currentSong,editing=-1
-const panels=['inicio','ouvir','fila','spotify','dispositivos','catalogo','amigos','demos','comunidade','criar','packs','ajustes'],titles=['Aurora','Vértice','Cartas','Pulso'],genres=['Pop solar','Trap / Rap','Romântica','Eletrônica'],bg=['linear-gradient(115deg,#7d34eb,#fd6593)','linear-gradient(115deg,#922511,#fa7434)','linear-gradient(115deg,#125270,#4da5dc)','linear-gradient(115deg,#30421b,#8fba22)']
+const panels=['inicio','ouvir','fila','dispositivos','catalogo','amigos','demos','comunidade','criar','packs','ajustes'],titles=['Aurora','Vértice','Cartas','Pulso'],genres=['Pop solar','Trap / Rap','Romântica','Eletrônica'],bg=['linear-gradient(115deg,#7d34eb,#fd6593)','linear-gradient(115deg,#922511,#fa7434)','linear-gradient(115deg,#125270,#4da5dc)','linear-gradient(115deg,#30421b,#8fba22)']
 function notify(t){clearTimeout(notice);$('toast').textContent=t;$('toast').hidden=false;notice=setTimeout(()=>$('toast').hidden=true,4600)}
 function on(id,fn){$(id).onclick=async()=>{try{await fn()}catch(e){notify(e.message)}}}
 function button(t,fn){let b=document.createElement('button');b.textContent=t;b.onclick=async()=>{try{await fn()}catch(e){notify(e.message)}};return b}
@@ -27,7 +27,7 @@ function soundDemo(i){
 function setAudio(file,by){if(typeof onFileSwitch==='function')onFileSwitch(file);audio.pause();if(source)URL.revokeObjectURL(source);source=URL.createObjectURL(file);audio.src=source;$('now').textContent=file.name.replace(/\.[^.]+$/,'');$('artist').textContent=by}
 function demo(i,play=true){if($('lrc').value&&!confirm('Trocar o áudio da prévia? A letra em edição será limpa.'))return;clearSong();currentSong=null;editing=-1;$('lrc').value='';selected=(i+4)%4;setAudio(soundDemo(selected),genres[selected]+' • Verso');document.querySelectorAll('.card').forEach((el,j)=>el.classList.toggle('active',selected===j));if(play)audio.play().catch(()=>{})}
 titles.forEach((t,i)=>{let c=button('',()=>demo(i));c.className='card';c.innerHTML='<div class="art">'+t+'</div><strong>'+genres[i]+'</strong><span>▶ &nbsp; Prévia de 12 s</span>';c.style.setProperty('--bg',bg[i]);$('styles').append(c)})
-on('play',()=>{if(!audio.src)demo(0,false);return audio.paused?audio.play():audio.pause()});on('prev',()=>demo(selected-1));on('next',()=>demo(selected+1))
+on('play',()=>{if(!audio.src)return location.hash='catalogo';return audio.paused?audio.play():audio.pause()});on('prev',()=>demo(selected-1));on('next',()=>demo(selected+1))
 audio.onplay=()=>$('play').textContent='Ⅱ';audio.onpause=()=>$('play').textContent='▶'
 $('position').oninput=()=>{if(audio.duration)audio.currentTime=audio.duration*$('position').value/100}
 function parse(t){let a=[];for(let l of t.split(/\r?\n/)){let m=l.match(/^\s*\[(\d+):(\d+(?:[.,]\d+)?)\](.*)$/);if(m)a.push([+m[1]*60+Number(m[2].replace(',','.')),m[3].trim()])}return a.sort((a,b)=>a[0]-b[0])}
@@ -67,16 +67,16 @@ const enc=new TextEncoder(),dec=new TextDecoder(),base=n=>n.replace(/\.[^.]+$/,'
 function row(host,title,buttons){const r=document.createElement('div'),t=document.createElement('strong');t.textContent=title;r.className='track';r.append(t,...buttons);host.append(r)}
 function render(){let h=$('tracks');h.textContent=items.length?items.length+' faixa(s)':'Seu pack está vazio.';items.forEach((s,i)=>row(h,s.name,[button('▶',()=>{if(worker)throw Error('Aguarde a IA.');currentSong=s.audio;editing=i;$('lrc').value=s.lrc;editInfo(s);setAudio(s.audio,'Meu pack');return audio.play()}),button('Editar',()=>{if(worker)throw Error('Aguarde a IA.');editing=i;currentSong=s.audio;setAudio(currentSong,'Seu pack');$('lrc').value=s.lrc;editInfo(s);location.hash='criar'}),button('↑',()=>{if(i>0){[items[i-1],items[i]]=[items[i],items[i-1]];editing=-1;render()}}),button('Remover',()=>{items.splice(i,1);editing=-1;render()})]))}
 render()
-on('add',()=>{if(!currentSong||!parse($('lrc').value).some(x=>x[1]))throw Error('Escolha um áudio e uma letra sincronizada.');if(editing<0&&items.length>=100)throw Error('Máximo de 100 faixas.');let s={cover:items[editing]?.cover,audio:currentSong,name:$('songTitle').value.trim()||base(currentSong.name),artist:$('singer').value.trim(),lrc:$('lrc').value,look:getLook()};if(editing>=0)items[editing]=s;else items.push(s);editing=-1;render();location.hash='packs'})
+on('add',()=>{if(!currentSong)throw Error('Escolha um áudio.');if(editing<0&&items.length>=100)throw Error('Máximo de 100 faixas.');let s={cover:items[editing]?.cover,audio:currentSong,name:$('songTitle').value.trim()||base(currentSong.name),artist:$('singer').value.trim(),lrc:$('lrc').value,look:getLook()};if(editing>=0)items[editing]=s;else items.push(s);editing=-1;render();location.hash='packs'})
 async function readPairs(files){
  const added=[],map=new Map(files.map(f=>[f.name.toLowerCase(),f]))
  for(const f of files){if(!/\.(mp3|wav|m4a)$/i.test(f.name))continue
  let key=base(f.name),find=s=>map.get(key.toLowerCase()+s),lrc=await find('.lrc')?.text()
- if(!lrc||!parse(lrc).some(x=>x[1]))continue
+ if(!lrc||!parse(lrc).some(x=>x[1]))lrc=''
  let look=find('.esverso')?JSON.parse(await find('.esverso').text()):null
  added.push({name:key.replace(/^\d+ - /,''),audio:f,lrc,look,meta:find('.lrc.json'),cover:find('.jpg')||find('.png')||find('.jpeg'),prefs:find('.verso')})
  }
- if(!added.length)throw Error('Use arquivos como Som.mp3 e Som.lrc juntos.')
+ if(!added.length)throw Error('Escolha arquivos MP3, WAV ou M4A.')
  return added
 }
 async function append(files){
@@ -107,7 +107,7 @@ async function make(){
  for(let [i,s] of items.entries()){
  let k=String(i+1).padStart(2,'0')+' - '+s.name.slice(0,64).replace(/[^\p{L}\p{N} _()-]/gu,'_')
  if((sum+=s.audio.size)>110*1048576)throw Error('Divida o pack em partes menores.')
- files[k+'.'+s.audio.name.split('.').pop().toLowerCase()]=new Uint8Array(await s.audio.arrayBuffer());files[k+'.lrc']=enc.encode(s.lrc)
+ files[k+'.'+s.audio.name.split('.').pop().toLowerCase()]=new Uint8Array(await s.audio.arrayBuffer());if(s.lrc?.trim())files[k+'.lrc']=enc.encode(s.lrc)
  if(s.look)files[k+'.esverso']=enc.encode(JSON.stringify(s.look))
  for(let f of [s.meta,s.cover,s.prefs])if(f)files[k+(f===s.meta?'.lrc.json':'.'+f.name.split('.').pop())]=new Uint8Array(await f.arrayBuffer())
  }

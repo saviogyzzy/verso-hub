@@ -37,7 +37,7 @@ function stepQueue(d,auto=false){
  if(auto&&i===playQueue.length-1&&loopMode!==2)return
  playItem(playQueue[i<0?(d>0?0:playQueue.length-1):(i+d+playQueue.length)%playQueue.length],auto)
 }
-input('qPick',files=>enqueue(files.map(audio=>({name:base(audio.name),audio,lrc:''}))))
+for(let id of ['qPick','quickAudio'])input(id,files=>{let n=playQueue.length;enqueue(files.map(audio=>({name:base(audio.name),audio,lrc:''})));if(id==='quickAudio'||audio.paused){location.hash='fila';playItem(playQueue[n])}})
 on('qPack',()=>enqueue(items))
 on('qCurrent',()=>{if(!currentSong)throw Error('Abra um áudio primeiro.');enqueue([{audio:currentSong,name:info().title||base(currentSong.name),artist:info().artist,lrc:$('lrc').value,look:getLook()}])})
 on('qLoop',()=>{loopMode=(loopMode+1)%3;$('qLoop').textContent=['Repetição desligada','Repetir música','Repetir fila'][loopMode]})
@@ -48,25 +48,6 @@ let playerAction=$('play').onclick
 on('play',()=>{if(playQueue.length&&!currentItem&&(!audio.src||location.hash==='#fila'))return playItem(playQueue[0]);return playerAction()})
 audio.addEventListener('ended',()=>{if(currentItem&&$('qAuto').checked)stepQueue(1,true)})
 audio.addEventListener('play',drawQueue);audio.addEventListener('pause',drawQueue);drawQueue()
-function findSpotify(query){
- let q=query.trim();if(!q)throw Error('Digite o nome de uma música ou artista.')
- window.open('https://open.spotify.com/search/'+encodeURIComponent(q),'_blank','noopener,noreferrer')
-}
-function showSpotify(){
- let s=$('spInput').value.trim()
- if(!s)throw Error('Cole um link ou faça uma pesquisa.')
- let m=s.match(/^https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?(?:embed\/)?(album|track|playlist)\/([a-zA-Z0-9]{22})(?:[?#].*)?$/)
- if(!m){if(s.includes('://'))throw Error('Cole um link de música, álbum ou playlist de open.spotify.com.');return findSpotify(s)}
- let id=m[1]+'/'+m[2],frame=document.createElement('iframe')
- frame.title='Spotify • player oficial';frame.src='https://open.spotify.com/embed/'+id;frame.width='100%';frame.height=m[1]==='track'?180:420;frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';frame.referrerPolicy='strict-origin-when-cross-origin'
- let external=document.createElement('a');external.href='https://open.spotify.com/'+id;external.target='_blank';external.rel='noopener noreferrer';external.textContent='Abrir no Spotify ↗'
- audio.pause();$('spFrame').replaceChildren(frame,external);$('spClose').hidden=false
-}
-function closeSpotify(){$('spFrame').replaceChildren();$('spClose').hidden=true}
-on('spOpen',showSpotify);on('spClose',closeSpotify)
-$('spInput').onkeydown=e=>{if(e.key==='Enter')$('spOpen').click()}
-addEventListener('hashchange',()=>{if(location.hash!=='#spotify')closeSpotify();else if(!$('spInput').value)$('spInput').value=$('search').value})
-audio.addEventListener('play',closeSpotify)
 on('cast',()=>{location.hash='amigos';if(!party)startRoom(true)})
 const md=navigator.mediaDevices
 async function outputs(){
@@ -80,7 +61,7 @@ async function outputs(){
 async function setDevice(id){
  try{
  if(mediaSource&&ctx){if(!ctx.setSinkId)throw Error();await ctx.setSinkId(id)}
- await audio.setSinkId(id)
+ await audio.setSinkId(id);await radio.setSinkId(id)
  $('deviceInfo').textContent='Saída do player atualizada.'
  }catch{$('deviceInfo').textContent='Não foi possível mudar a saída. Use as configurações de som do sistema.';$('outputs').value=audio.sinkId||''}
 }
@@ -136,7 +117,7 @@ const glyphs={
  catalogo:'M9 17V5L21 3V15M9 9L21 7M9 17A3.5 3 0 1 1 2 17A3.5 3 0 1 1 9 17M21 15A3.5 3 0 1 1 14 15A3.5 3 0 1 1 21 15',
  fila:'M3 5H21M3 11H14M3 17H11M16 13L22 17L16 21Z',
  dispositivos:'M11 17H3V4H21V7M7 21H11M15 10H22V22H15Z M18 19H19',
- spotify:'M10 4H5Q3 4 3 6V19Q3 21 5 21H18Q20 21 20 19V14M14 3H21V10M21 3L10 14',
+
  amigos:'M15 20V18Q15 14 9 14Q3 14 3 18V20M12 7A3 3 0 1 1 6 7A3 3 0 1 1 12 7M16 4Q21 7 16 10M18 14Q22 15 22 20',
  comunidade:'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M3 12H21M12 3C7 8 7 16 12 21C17 16 17 8 12 3',
  criar:'M10 3L12.3 10L19 12L12.3 14L10 21L7.7 14L1 12L7.7 10ZM19 2V8M16 5H22',

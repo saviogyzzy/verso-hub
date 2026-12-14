@@ -1,10 +1,13 @@
 'use strict'
 const seeds=[{"title":"Faroeste","artist":"LinoMC","album":"Faroeste","duration":158,"art":"https://cdn-images.dzcdn.net/images/cover/eb8c5a2d6591892d6d5ab2b51328d350/250x250-000000-80-0-0.jpg","url":"https://www.deezer.com/track/3090515041"},{"title":"Trono","artist":"LinoMC","album":"Trono","duration":148,"art":"https://cdn-images.dzcdn.net/images/cover/2224758c5ea5f8298e2ab4338394ceb9/250x250-000000-80-0-0.jpg","url":"https://www.deezer.com/track/2994413811"},{"title":"O Que Eu Fiz no Boombap","artist":"LinoMC","album":"O Que Eu Fiz no Boombap","duration":213,"art":"https://cdn-images.dzcdn.net/images/cover/727f863999771158502c022cee12eae4/250x250-000000-80-0-0.jpg","url":"https://www.deezer.com/track/3349988461"},{"title":"Slow Flows","artist":"LinoMC","album":"Slow Flows","duration":117,"art":"https://cdn-images.dzcdn.net/images/cover/cff58c47b69d8700ccf5f82cd24ff268/250x250-000000-80-0-0.jpg","url":"https://www.deezer.com/track/3554232061"},{"title":"Racks","artist":"LinoMC","album":"Racks","duration":171,"art":"https://cdn-images.dzcdn.net/images/cover/4168208a38801bc14a20da361d6caee5/250x250-000000-80-0-0.jpg","url":"https://www.deezer.com/track/2512483691"},{"title":"Favorito","artist":"LinoMC","album":"Favorito","duration":199,"art":"https://cdn-images.dzcdn.net/images/cover/c4cde7493631b8d14643767c5245242f/250x250-000000-80-0-0.jpg","url":"https://www.deezer.com/track/2581373282"},{"title":"Filhote do Filhote","artist":"Turma do Carrossel","album":"Especial Fim De Ano 2012 - Astros Carrossel","duration":219,"art":"https://cdn-images.dzcdn.net/images/cover/fe69480a9e63644c5c6fd8e279bb238b/250x250-000000-80-0-0.jpg","url":"https://www.deezer.com/track/67413912"}]
 const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),songKey=s=>norm(s.artist)+'|'+norm(s.title)
+const directSongs=[{"title": "BRASIL", "artist": "BigDam", "duration": 153, "art": "https://val014.open-audio-validator.com/content/01KA5CZ209T9MN9M33CJ22K9AS/150x150.jpg", "url": "https://audius.co/bigdamok/brasil", "aud": "Zk41r3q"}, {"title": "bem-brasil-beat", "artist": "BohdanImiela", "duration": 72, "art": "https://audius-figment-1-validator-19.figment.io/content/QmSSrNS3tsGz1hsbptKV3EkdrkSA5Vp2D1VWDDhPy6sNtQ/150x150.jpg", "url": "https://audius.co/bohdanimiela/bem-brasil-beat", "aud": "dadN4"}, {"title": "brasil hybrid", "artist": "Jeffreymmviii", "duration": 192, "art": "https://v.monophonic.digital/content/01K6NTVWCCKD5S89T7BRMYNS4C/150x150.jpg", "url": "https://audius.co/jeffreymmviii/brasil-hybrid", "aud": "QNVWo94"}, {"title": "Brasil", "artist": "DJ BDF", "duration": 179, "art": "https://audius-05.staked.cloud/content/QmPxTKR3NXBVkYSJYLWHmRfQB15X4Q7KfmdF8tNnMfQmtq/150x150.jpg", "url": "https://audius.co/DJ_BDF/brasil-187296", "aud": "WakZZ"}, {"title": "Bra Sill", "artist": "Lies & Sets", "duration": 178, "art": "https://v.monophonic.digital/content/QmYjLecVZRofJSAVrKPCA2GxPjofc8PoiRmPaTQp6YrXzc/150x150.jpg", "url": "https://audius.co/lieset/bra-sill", "aud": "RabNw"}, {"title": "Brasil Uma Paisagem Sonora", "artist": "Sl\u00e1gerHull\u00e1m", "duration": 210, "art": "https://audius-content-13.figment.io/content/baeaaaiqsea6dkvpeo7zcetydoibec3p2xkw6pmtxygovuubkhq546haow2axy/150x150.jpg", "url": "https://audius.co/SlagerHullam/brasil-uma-paisagem-sonora", "aud": "54womQX"}]
+const videos={'linomc|trono':'Z2PGircJiBk','linomc|favorito':'lokAhyI_aI8','linomc|slowflows':'akTLl0cp5JA','linomc|oqueeufiznoboombap':'POd_YT2rMAE','linomc|jogodeazar':'Ftsg45IxQto','linomc|racks':'U4PNmN1yKyQ','turmadocarrossel|filhotedofilhote':'mjZEDiDhYQQ'}
+on('direct',()=>{cancelDiscovery();genre='Tocar direto';found=[];limit=40;$('search').value='';location.hash='catalogo';filters();catalog()})
 let remote=[],found=[],request=0,collection=[],genre='',limit=40
 function filters(){
  let el=$('filters');el.replaceChildren()
- for(let g of ['','Com letra','Recentes',...new Set(collection.map(x=>x.genre))]){
+ for(let g of ['','Tocar direto','Com letra','Recentes',...new Set(collection.map(x=>x.genre))]){
   let b=button(g||'Tudo',()=>{cancelDiscovery();genre=g;limit=40;found=[];$('networkMore').hidden=true;$('search').value='';location.hash='catalogo';filters();catalog()})
   if(genre===g)b.className='primary'
   el.append(b)
@@ -16,12 +19,12 @@ function catalog(){
  let h=$('songs'),q=norm($('search').value),all=new Map(),home=!['#catalogo','#comunidade'].includes(location.hash)
  let known=new Map(remote.map(s=>[songKey(s),s]))
  let recent=recentSongs()
- let pool=genre==='Recentes'?recent:genre==='Com letra'?remote:[...found,...recent,...seeds,...collection,...remote]
+ let pool=genre==='Recentes'?recent:genre==='Com letra'?remote:[...found,...recent,...directSongs,...seeds,...collection,...remote]
  let rich=new Map()
- for(let s of [...found,...recent,...seeds,...collection])if(s.art&&!rich.has(songKey(s)))rich.set(songKey(s),s)
+ for(let s of [...found,...recent,...directSongs,...seeds,...collection])if(s.art&&(!rich.has(songKey(s))||s.aud))rich.set(songKey(s),s)
  for(let s of pool){
   let key=songKey(s)
-  if(genre&&genre!=='Com letra'&&genre!=='Recentes'&&s.genre!==genre)continue
+  if(genre==='Tocar direto'?!official(s)?.direct:genre&&genre!=='Com letra'&&genre!=='Recentes'&&s.genre!==genre)continue
   if(!all.has(key))all.set(key,{...s,...rich.get(key)})
  }
  h.replaceChildren();$('filters').hidden=home
@@ -30,7 +33,7 @@ function catalog(){
  if(q)rows.sort((a,b)=>rankSong(b,raw)-rankSong(a,raw))
  $('more').hidden=!home&&rows.length<=limit
  $('more').textContent=home?'Explorar '+all.size+' músicas':'Mostrar mais • '+Math.min(limit,rows.length)+' de '+rows.length
- if(!q)$('hint').textContent=home?'Seleção brasileira • escolha uma música para adicionar ou abrir uma letra.':rows.length+' faixas • '+($('autoFind').checked?'Busca automática na Deezer e Apple Music.':'Use Buscar agora para pesquisar online.')
+ if(!q)$('hint').textContent=home?'Escolha uma faixa para ouvir.':rows.length+' faixas • '+($('autoFind').checked?'Busca automática no Audius, na Deezer e Apple Music.':'Use Buscar agora para pesquisar online.')
  rows.slice(0,home?6:limit).forEach((s,i)=>{
  let b=button('',()=>openPublic(s));b.className='song'
  let icon=document.createElement('i'),title=document.createElement('span'),artist=document.createElement('em'),action=document.createElement('b')
@@ -42,8 +45,8 @@ function catalog(){
  b.title='Ouvir '+s.title
  wrap.append(b,play)
  let ref=official(s)
- if(ref){let link=document.createElement('a');link.href=s.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=ref.provider+' ↗';wrap.append(link)}
- else wrap.append(button('Spotify ↗',()=>findSpotify(s.artist+' '+s.title)))
+ let tag=document.createElement('small');tag.textContent=ref?.direct?'Direto • Audius':videos[songKey(s)]?'Vídeo':ref?'Prévia • '+ref.provider:'Ver fontes';wrap.append(tag)
+ play.textContent=ref?.direct?'▶ Tocar':videos[songKey(s)]?'▶ Vídeo':ref?'▶ Prévia':'Fontes'
  h.append(wrap)
  })
  if(!h.children.length)h.textContent=genre==='Recentes'?'As músicas que você abrir aparecerão aqui.':genre==='Com letra'?'Ainda não há letras publicadas.':searching?'Buscando músicas…':'Nenhuma faixa encontrada. Tente o título e o nome do artista.'
@@ -79,13 +82,14 @@ on('lookup',lookup);on('more',()=>{if(location.hash!=='#catalogo')location.hash=
 let searchTimer,searchController,searching=false,cursor={},searchId=0,publicSong,publicVersion=0,publicLines=[],times=false
 const cache=new Map()
 function coverURL(link){
- try{let u=new URL(link);return u.protocol==='https:'&&!u.username&&!u.password&&(/\.mzstatic\.com$/.test(u.hostname)||/\.dzcdn\.net$/.test(u.hostname))}catch{return false}
+ try{let u=new URL(link);return u.protocol==='https:'&&!u.username&&!u.password&&(/^\/content\/[a-zA-Z0-9]+\/150x150\.jpg$/.test(u.pathname)||/\.mzstatic\.com$/.test(u.hostname)||/\.dzcdn\.net$/.test(u.hostname))}catch{return false}
 }
 function official(s){
  if(!s?.url)return
  try{
   let u=new URL(s.url)
   if(u.protocol!=='https:'||u.username||u.password||u.port)return
+  if(u.hostname==='audius.co'&&/^[a-zA-Z0-9_-]{3,24}$/.test(s.aud||''))return {provider:'Audius',direct:true}
   if(u.hostname==='www.deezer.com'&&/^\/track\/\d+$/.test(u.pathname))return {provider:'Deezer',embed:'https://widget.deezer.com/widget/dark'+u.pathname,height:158}
   if(u.hostname==='music.apple.com'&&/^\/[a-z]{2}\/(album|song)\//.test(u.pathname)){
    u.hostname='embed.music.apple.com'
@@ -118,6 +122,13 @@ async function getCatalog(provider,q,offset,signal){
  const apple=provider!=='dz',market=provider==='us'?'US':'BR',key=JSON.stringify([provider,q.toLowerCase(),offset])
  const hit=cache.get(key)
  if(hit&&Date.now()-hit.time<300000)return hit.page
+ if(provider==='au'){
+  const r=await fetch('https://api.audius.co/v1/tracks/search?app_name=VersoHub&limit=25&offset='+offset+'&query='+encodeURIComponent(q),{signal})
+  if(!r.ok)throw Error('Audius indisponível')
+  const {data}=await r.json()
+  const songs=data.filter(x=>x.is_available&&x.is_streamable&&!x.is_stream_gated&&!x.is_unlisted&&!x.is_delete&&x.title&&x.user?.name).map(x=>({title:x.title,artist:x.user.name,art:x.artwork?.['150x150'],aud:x.id,url:'https://audius.co'+x.permalink,duration:x.duration})).filter(x=>official(x)&&matchSong(x,q))
+  return {songs,next:data.length===25?offset+25:null}
+ }
  const endpoint=apple?'https://itunes.apple.com/search?country='+market+'&entity=song&limit=100&offset='+offset+'&term='+encodeURIComponent(q):cfg.url+'/functions/v1/verso-catalogo?q='+encodeURIComponent(q)+'&offset='+offset
  const res=await fetch(endpoint,{signal,headers:apple?{}:{apikey:cfg.key},referrerPolicy:'strict-origin'})
  if(!res.ok)throw Error('Fonte indisponível')
@@ -134,7 +145,7 @@ function requestSearch(){
  searching=!!q&&$('autoFind').checked
  catalog();drawFeed();$('comunidade').hidden=!q
  if(!q)return
- $('hint').textContent=searching?'Procurando no Verso, na Deezer e na Apple Music…':'Mostrando resultados locais. Use Buscar agora para consultar online.'
+ $('hint').textContent=searching?'Procurando no Verso, no Audius, na Deezer e na Apple Music…':'Mostrando resultados locais. Use Buscar agora para consultar online.'
  if(searching)searchTimer=setTimeout(()=>onlineResults(false),650)
 }
 $('autoFind').checked=localStorage.getItem('versoAutoSearch')!=='off'
@@ -150,7 +161,7 @@ async function onlineResults(append){
  const valid=()=>id===searchId&&q===$('search').value.trim()
  if(!append)found=[]
  let fail=0,success=0,added=0,all=new Map(found.map(s=>[songKey(s),s]))
- $('hint').textContent='Procurando na Deezer e na Apple Music…'
+ $('hint').textContent='Procurando no Audius, na Deezer e na Apple Music…'
  const lookupPage=async(source,term,offset)=>{
   try{
    const page=await getCatalog(source,term,offset,controller.signal)
@@ -160,7 +171,7 @@ async function onlineResults(append){
    for(let song of page.songs){
     let key=songKey(song),old=all.get(key)
     if(!old){all.set(key,song);count++;added++}
-    else if(!old.art&&song.art)all.set(key,song)
+    else if(song.aud||(!old.art&&song.art&&!old.aud))all.set(key,song)
    }
    if(page.next!==null&&count>0)cursor[source]={term,offset:page.next}
    found=[...all.values()];catalog()
@@ -170,7 +181,7 @@ async function onlineResults(append){
   if(append)await Promise.all(Object.entries(previous).map(([src,p])=>lookupPage(src,p.term,p.offset)))
   else{
    const term=q.replace(/\s+[-–—|]\s+/g,' ').replace(/\s+/g,' ').trim()
-   await Promise.all([lookupPage('dz',term,0),lookupPage('br',term,0)])
+   await Promise.all([lookupPage('au',term,0),lookupPage('dz',term,0),lookupPage('br',term,0)])
    if(valid()&&!controller.signal.aborted&&!found.some(s=>matchSong(s,term))){
     const retry=term.replace(/\s*(?:\(|\[)?(?:vídeo oficial|clipe oficial|official video|official music video|lyrics|letra|áudio oficial|official audio)(?:\)|\])?$/i,'').trim()||term
     await Promise.all([lookupPage('us',retry,0),...(retry!==term?[lookupPage('dz',retry,0)]:[])])
@@ -187,6 +198,7 @@ async function onlineResults(append){
  }
 }
 function renderLyrics(){
+ $('lyricsPanel').hidden=!publicLines.length
  $('showTime').hidden=!publicLines.length
  $('showTime').textContent=times?'Ocultar tempos':'Mostrar tempos'
  $('publicText').textContent=publicLines.length?publicLines.map(([t,l])=>(times?stamp(t)+' ':'')+l.replace(/^[!~#]/,'')).join('\n'):'Ainda sem letra publicada para esta versão. Você pode ouvir a música sem enviar um arquivo.'
@@ -203,22 +215,62 @@ function loadOfficial(s){
   img.onerror=()=>{if(img.isConnected)$('publicArt').textContent=s.title[0]}
   img.src=s.art;$('publicArt').replaceChildren(img)
  }
- if(!ref){$('availability').textContent='Buscando um player para esta gravação…';return}
- let frame=document.createElement('iframe');frame.title=ref.provider+' • '+s.title;frame.src=ref.embed;frame.allow='encrypted-media; fullscreen; autoplay';frame.referrerPolicy='strict-origin';frame.height=ref.height;area.append(frame)
- let link=document.createElement('a');link.textContent='Abrir em '+ref.provider+' ↗';link.href=s.url;link.target='_blank';link.rel='noopener noreferrer'
- $('availability').textContent='Aperte play acima. A faixa pode estar limitada a uma prévia, conforme sua conta e região. ';$('availability').append(link)
+
+ const id=videos[songKey(s)],buttons=$('sources')
+ buttons.replaceChildren();$('videoLink').value=''
+ function chooseSource(vid){
+  closeRadio();area.replaceChildren()
+  if(vid)return video(vid)
+  if(!ref){$('availability').textContent='Buscando uma fonte para esta gravação…';return}
+  if(ref.direct){
+   $('dock').hidden=false;$('radioName').textContent=s.title+' • '+s.artist
+   $('availability').textContent='Carregando áudio do Audius…'
+   radio.src='https://api.audius.co/v1/tracks/'+s.aud+'/stream?app_name=VersoHub'
+   radio.play().catch(e=>{if(e.name==='NotAllowedError')$('availability').textContent='Aperte Play na barra abaixo.'})
+   return
+  }
+  frame(ref.embed,ref.provider,ref.height)
+  $('availability').textContent='Use o play do '+ref.provider+' acima. A duração da prévia depende da conta e da região.'
+ }
+ if(id)buttons.append(button('▶ Vídeo',()=>chooseSource(id)))
+ if(ref)buttons.append(button(ref.direct?'▶ Tocar de novo':'Prévia • '+ref.provider,()=>chooseSource()))
+ chooseSource(id)
 }
+const radio=$('radio')
+function closeRadio(){
+ $('dock').hidden=true
+ if(radio.hasAttribute('src')){radio.pause();radio.removeAttribute('src');radio.load()}
+}
+on('closeRadio',()=>{closeRadio();if(location.hash==='#ouvir')location.hash='catalogo'})
+on('radioName',()=>location.hash='ouvir')
+radio.onplaying=()=>{$('availability').textContent='Tocando no Verso • Audius'}
+radio.onerror=()=>{if(radio.hasAttribute('src'))$('availability').textContent='O Audius não respondeu. Tente tocar novamente ou use um link de vídeo.'}
+function frame(url,name,height){
+ const el=document.createElement('iframe')
+ el.title=name+' • '+publicSong.title;el.src=url;el.allow='encrypted-media; fullscreen; autoplay; picture-in-picture';el.referrerPolicy='strict-origin';el.height=height
+ $('publicPlayer').replaceChildren(el)
+}
+function video(id){
+ closeRadio()
+ frame('https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&autoplay=1&rel=0','YouTube',360)
+ $('availability').textContent='YouTube • Se necessário, aperte Play no vídeo. Alguns vídeos bloqueiam a reprodução incorporada.'
+}
+on('useVideo',()=>{
+ let u=new URL($('videoLink').value),id=u.hostname==='youtu.be'?u.pathname.slice(1):['youtube.com','www.youtube.com','music.youtube.com','m.youtube.com'].includes(u.hostname)?u.searchParams.get('v')||u.pathname.match(/^\/(?:shorts|embed)\/(.+)$/)?.[1]:''
+ if(!/^[\w-]{11}$/.test(id||''))throw Error('Informe o link de um vídeo do YouTube.')
+ publicVersion++;video(id)
+})
 async function openPublic(s){
  let id=++publicVersion
  publicSong=s;times=false;audio.pause();location.hash='ouvir';window.scrollTo(0,0);rememberSong(s);loadOfficial(s)
- publicLines=[];$('showTime').hidden=true;$('publicText').textContent='Procurando a letra publicada…'
- if(!official(s)){
+ $('lyricsPanel').hidden=true;publicLines=[];$('showTime').hidden=true;$('publicText').textContent='Procurando a letra publicada…'
+ if(!official(s)&&!videos[songKey(s)]){
   let term=(s.title+' '+s.artist).slice(0,140)
-  Promise.allSettled(['dz','br'].map(p=>getCatalog(p,term,0,AbortSignal.timeout(10000)))).then(pages=>{
+  Promise.allSettled(['au','dz','br'].map(p=>getCatalog(p,term,0,AbortSignal.timeout(10000)))).then(pages=>{
    if(id!==publicVersion)return
    let x=pages.flatMap(r=>r.value?.songs||[]).find(t=>songKey(t)===songKey(s))
    if(x){publicSong=x;rememberSong(x);loadOfficial(x)}
-   else $('availability').textContent='Nenhum player confirmado para esta versão. Tente buscar no Spotify.'
+   else $('availability').textContent='Nenhum player confirmado para esta versão. Você pode usar um link de vídeo.'
   })
  }
  if(!db){renderLyrics();return}
@@ -231,13 +283,13 @@ async function openPublic(s){
 }
 on('returnSongs',()=>location.hash='catalogo')
 on('showTime',()=>{times=!times;renderLyrics()})
-on('spTrack',()=>findSpotify(publicSong.artist+' '+publicSong.title))
+
 on('toEditor',()=>choose(publicSong))
 on('goListen',()=>openPublic(editorSong))
 let editorSong=null
 function stopPublic(){publicVersion++;$('publicPlayer').replaceChildren()}
-addEventListener('hashchange',()=>{if(location.hash!=='#ouvir')stopPublic()})
-audio.addEventListener('play',()=>{if(location.hash==='#ouvir'){stopPublic();$('availability').textContent='O player local iniciou. ';$('availability').append(button('Voltar à música pública',()=>openPublic(publicSong)))}})
+addEventListener('hashchange',()=>{if(location.hash!=='#ouvir'&&$('dock').hidden)stopPublic();else if(location.hash==='#ouvir'&&!publicSong)location.hash='catalogo'})
+audio.addEventListener('play',()=>{closeRadio();if(location.hash==='#ouvir'){stopPublic();$('availability').textContent='O player local iniciou. ';$('availability').append(button('Voltar à música pública',()=>openPublic(publicSong)))}})
 
 function offerPublication(){if(session&&info().artist&&info().title)$('status').append(button('Compartilhar com todos',()=>post()))}
 async function post(){
