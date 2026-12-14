@@ -68,20 +68,19 @@ async function post(){
 }
 on('postLyric',post)
 function account(){
- if(!db)return dialog('Contas em preparação','A confirmação por e-mail ainda precisa ser ativada. Você pode criar um estilo, salvar packs e ouvir com amigos sem conta.')
+ if(!db)return dialog('Contas em preparação','Servidor indisponível. Você pode criar um estilo, salvar packs e ouvir com amigos sem conta.')
  let field=(type,placeholder,autocomplete)=>Object.assign(document.createElement('input'),{type,placeholder,autocomplete,required:true})
- let name=field('text','Nome de usuário','username'),email=field('email','Seu e-mail','email'),password=field('password','Senha • mínimo de 8 caracteres','current-password'),code=field('text','Código do e-mail','one-time-code'),out=document.createElement('output')
- function action(label,fn){let b=button(label,async()=>{b.disabled=true;out.textContent='Aguarde…';try{let r=await fn();if(r?.error)throw r.error;out.textContent='';if(r?.data?.session)$('modal').close()}catch(e){out.textContent=e.message}finally{b.disabled=false}});return b}
- function verify(){dialog('Confira seu e-mail','Digite o código enviado ao endereço informado.',[email,code,action('Confirmar',()=>db.auth.verifyOtp({email:email.value.trim(),token:code.value.trim(),type:'email'})),action('Reenviar código',async()=>{let r=await db.auth.resend({type:'signup',email:email.value.trim()});if(!r.error)$('message').textContent='Reenvio solicitado.';return r}),out])}
+ let name=field('text','Nome de usuário','username'),email=field('email','Seu e-mail','email'),password=field('password','Senha • mínimo de 8 caracteres','current-password'),out=document.createElement('output')
+ function action(label,fn){let b=button(label,async()=>{b.disabled=true;out.textContent='Aguarde…';try{let r=await fn();if(r?.error)throw r.error;out.textContent='';if(r?.data?.session)$('modal').close()}catch(e){out.textContent=({'User already registered':'Este e-mail já foi cadastrado.','Invalid login credentials':'Confira o e-mail e a senha.'})[e.message]||e.message}finally{b.disabled=false}});return b}
  function view(create){
  password.autocomplete=create?'new-password':'current-password'
- dialog(create?'Criar conta':'Entrar no Verso',create?'Use de 3 a 28 letras, números ou _ no nome de usuário.':'Use seu e-mail e senha.',[...(create?[name]:[]),email,password,action(create?'Enviar código':'Entrar',async()=>{
+ dialog(create?'Criar conta':'Entrar no Verso',create?'Nome de exibição de 3 a 28 letras, números ou _. O e-mail não é verificado e não há recuperação automática de senha.':'Use seu e-mail e senha.',[...(create?[name]:[]),email,password,action(create?'Cadastrar':'Entrar',async()=>{
  if(!email.checkValidity()||password.value.length<8)throw Error('Verifique o e-mail e a senha.')
  let creds={email:email.value.trim(),password:password.value}
  if(!create)return db.auth.signInWithPassword(creds)
  let username=name.value.trim();if(!/^[a-zA-Z0-9_]{3,28}$/.test(username))throw Error('Confira o nome de usuário.')
- let r=await db.auth.signUp({...creds,options:{data:{username}}});if(!r.error&&!r.data.session){password.value='';verify()}return r
- }),button(create?'Já tenho conta':'Criar conta',()=>view(!create)),button('Já tenho um código',verify),...(cfg.google?[button('Google',()=>{$('modal').close();login()})]:[]),out])
+ let r=await db.auth.signUp({...creds,options:{data:{username}}});if(r.data?.session)notify('Conta criada. Você já pode publicar.');if(!r.error&&!r.data.session)throw Error('Cadastro pendente. Confira o endereço informado.');return r
+ }),button(create?'Já tenho conta':'Criar conta',()=>view(!create)),...(cfg.google?[button('Google',()=>{$('modal').close();login()})]:[]),out])
  }
  view(false)
 }

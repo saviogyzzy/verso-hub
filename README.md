@@ -33,4 +33,4 @@ As salas usam PeerJS e WebRTC. O criador transmite o player e a linha visível a
 
 ## Cadastro por e-mail
 
-Execute supabase.sql em projeto novo. Ative a confirmação de e-mail e inclua {{ .Token }} no corpo do modelo de confirmação de cadastro. Configure um SMTP autorizado para o público. O nome de usuário é de exibição. Use e-mail e senha para entrar. Configure google:true em versoConfig apenas quando o provedor estiver ativo. Nunca coloque credenciais privadas no site.
+Execute supabase.sql em projeto novo. O cadastro usa senha sem confirmação por e-mail. Não confie no endereço para comprovar identidade. Não há recuperação automática de senha. O nome de usuário é de exibição. Use e-mail e senha para entrar. Configure google:true em versoConfig apenas quando o provedor estiver ativo. Nunca coloque credenciais privadas no site.

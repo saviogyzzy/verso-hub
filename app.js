@@ -105,7 +105,7 @@ async function make(){
 const packName=()=>$('packname').value.trim()||'Verso Pack'
 on('download',async()=>download(await make(),packName()+'.zip'))
 on('how',()=>dialog('Do site para o jogo','Baixe o ZIP em Meus packs. Abra o Verso 2.4.5 no PC e escolha Importar ZIP. Selecione o arquivo inteiro. A playlist será criada automaticamente.'))
-$('online').textContent=db?'Serviço da comunidade configurado.':'Modo local. O cadastro e a publicação dependem da configuração do servidor.'
+$('online').textContent=db?'Comunidade online. O nome de exibição não comprova identidade.':'Modo local. O cadastro e a publicação dependem da configuração do servidor.'
 function login(){if(items.length&&db)return dialog('Guarde o seu pack','O login recarrega esta página. Baixe o ZIP antes de continuar.',[button('Baixar e entrar',async()=>{download(await make(),packName()+'.zip');$('modal').close();await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})})]);if(!db)return dialog('Modo local','O login e os envios ainda não estão configurados. Você já pode criar letras, montar um pack e baixar o ZIP.');return db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}).then(({error})=>{if(error)throw error})}
 on('login',()=>session?location.hash='ajustes':login());on('logout',async()=>{await db.auth.signOut();location.hash='inicio'})
 function auth(s){session=s;$('login').textContent=s?(s.user.user_metadata?.username||'Minha conta'):'Entrar';$('logout').hidden=!s;drawFeed()}
