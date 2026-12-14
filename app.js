@@ -1,7 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id),cfg=window.versoConfig,db=cfg.url&&cfg.key?supabase.createClient(cfg.url,cfg.key):null
 let session,ctx,notice,selected=0,items=[],feed=[],audio=$('listen'),source,worker,currentSong,editing=-1
-const panels=['inicio','catalogo','amigos','demos','comunidade','criar','packs','ajustes'],titles=['Aurora','Vértice','Cartas','Pulso'],genres=['Pop solar','Trap / Rap','Romântica','Eletrônica'],bg=['linear-gradient(115deg,#7d34eb,#fd6593)','linear-gradient(115deg,#922511,#fa7434)','linear-gradient(115deg,#125270,#4da5dc)','linear-gradient(115deg,#30421b,#8fba22)']
+const panels=['inicio','fila','spotify','dispositivos','catalogo','amigos','demos','comunidade','criar','packs','ajustes'],titles=['Aurora','Vértice','Cartas','Pulso'],genres=['Pop solar','Trap / Rap','Romântica','Eletrônica'],bg=['linear-gradient(115deg,#7d34eb,#fd6593)','linear-gradient(115deg,#922511,#fa7434)','linear-gradient(115deg,#125270,#4da5dc)','linear-gradient(115deg,#30421b,#8fba22)']
 function notify(t){clearTimeout(notice);$('toast').textContent=t;$('toast').hidden=false;notice=setTimeout(()=>$('toast').hidden=true,4600)}
 function on(id,fn){$(id).onclick=async()=>{try{await fn()}catch(e){notify(e.message)}}}
 function button(t,fn){let b=document.createElement('button');b.textContent=t;b.onclick=async()=>{try{await fn()}catch(e){notify(e.message)}};return b}
@@ -24,7 +24,7 @@ function soundDemo(i){
  for(let j=0;j<len;j++){let t=j/rate,k=t*[3,4,2,5][i],u=k%1,f=220*2**(seq[Math.floor(k)%8]/12),a=Math.sin(6.283*f*t)*Math.exp(-4*u)*Math.min(u*30,1),b=Math.sin(6.283*110*t)*.22*Math.sin(Math.PI*u);v.setInt16(44+2*j,6000*(a+b)*Math.min(1,(12-t)*3),true)}
  return new File([buf],titles[i]+'.wav',{type:'audio/wav'})
 }
-function setAudio(file,by){audio.pause();if(source)URL.revokeObjectURL(source);source=URL.createObjectURL(file);audio.src=source;$('now').textContent=file.name.replace(/\.[^.]+$/,'');$('artist').textContent=by}
+function setAudio(file,by){if(typeof onFileSwitch==='function')onFileSwitch(file);audio.pause();if(source)URL.revokeObjectURL(source);source=URL.createObjectURL(file);audio.src=source;$('now').textContent=file.name.replace(/\.[^.]+$/,'');$('artist').textContent=by}
 function demo(i,play=true){if($('lrc').value&&!confirm('Trocar o áudio da prévia? A letra em edição será limpa.'))return;clearSong();currentSong=null;editing=-1;$('lrc').value='';selected=(i+4)%4;setAudio(soundDemo(selected),genres[selected]+' • Verso');document.querySelectorAll('.card').forEach((el,j)=>el.classList.toggle('active',selected===j));if(play)audio.play().catch(()=>{})}
 titles.forEach((t,i)=>{let c=button('',()=>demo(i));c.className='card';c.innerHTML='<div class="art">'+t+'</div><strong>'+genres[i]+'</strong><span>▶ &nbsp; Prévia de 12 s</span>';c.style.setProperty('--bg',bg[i]);$('styles').append(c)})
 on('play',()=>{if(!audio.src)demo(0,false);return audio.paused?audio.play():audio.pause()});on('prev',()=>demo(selected-1));on('next',()=>demo(selected+1))
@@ -140,4 +140,4 @@ function publish(){
  dialog('Publicar '+packName(),'O áudio, as letras, as capas e os estilos ficarão públicos. Publique apenas arquivos que você pode compartilhar. Ao publicar, você confirma ter essa autorização.',[artist,submit])
 }
 on('publish',publish);on('share',publish)
-if(db)db.auth.onAuthStateChange((_,s)=>{auth(s);setTimeout(()=>securityState(s),0)});refresh().catch(e=>notify(e.message))
+if(db)db.auth.onAuthStateChange((_,s)=>{auth(s);setTimeout(()=>{securityState(s);if(typeof loadProfile==='function')loadProfile(s)},0)});refresh().catch(e=>notify(e.message))

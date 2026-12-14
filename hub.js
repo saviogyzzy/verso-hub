@@ -5,7 +5,7 @@ let remote=[],found=[],request=0,collection=[],genre='',limit=40
 function filters(){
  let el=$('filters');el.replaceChildren()
  for(let g of ['',...new Set(collection.map(x=>x.genre))]){
-  let b=button(g||'Tudo',()=>{genre=g;limit=40;found=[];$('search').value='';location.hash='catalogo';filters();catalog()})
+  let b=button(g||'Tudo',()=>{genre=g;limit=40;found=[];$('networkMore').hidden=true;$('search').value='';location.hash='catalogo';filters();catalog()})
   if(genre===g)b.className='primary'
   el.append(b)
  }
@@ -25,7 +25,11 @@ function catalog(){
  let b=button('',()=>choose(s));b.className='song'
  let icon=document.createElement('i'),title=document.createElement('span'),artist=document.createElement('em'),action=document.createElement('b')
  icon.style.background=bg[i%4];icon.textContent=s.title[0];title.textContent=s.title;artist.textContent=s.artist;title.append(artist);action.textContent=known.has(songKey(s))?'Ver letra ↗':'Adicionar letra ＋'
- b.append(icon,title,action);h.append(b)
+ if(s.art&&/^https:\/\/[^/]+\.mzstatic\.com\//.test(s.art)){let img=new Image();img.loading='lazy';img.alt='';img.src=s.art;img.onload=()=>icon.replaceChildren(img)}
+ b.append(icon,title,action)
+ let wrap=document.createElement('div');wrap.className='songRow';let sp=button('Spotify ↗',()=>findSpotify(s.artist+' '+s.title));sp.title='Buscar no Spotify';wrap.append(b,sp)
+ if(s.url&&s.url.startsWith('https://music.apple.com/')){let link=document.createElement('a');link.href=s.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Apple Music ↗';wrap.append(link)}
+ h.append(wrap)
  })
  if(!h.children.length)h.textContent='Tente buscar na Apple Music ou preencha título e artista em Letras com IA.'
 }
@@ -35,7 +39,7 @@ function info(){return {title:$('songTitle').value.trim(),artist:$('singer').val
 async function choose(s){
  if(worker)throw Error('Aguarde a geração atual.')
  if($('lrc').value&&!confirm('Abrir outra música e substituir o que está no editor?'))return
- audio.pause();audio.removeAttribute('src');audio.load();currentSong=null;editing=-1;$('lrc').value='';$('songTitle').value=s.title;$('singer').value=s.artist;$('now').textContent=s.title;$('artist').textContent=s.artist;$('status').textContent='Selecione sua gravação para ouvir e sincronizar.';location.hash='criar';preview();await lookup()
+ onFileSwitch(null);audio.pause();audio.removeAttribute('src');audio.load();currentSong=null;editing=-1;$('lrc').value='';$('songTitle').value=s.title;$('singer').value=s.artist;$('now').textContent=s.title;$('artist').textContent=s.artist;$('status').textContent='Selecione sua gravação para ouvir e sincronizar.';location.hash='criar';preview();await lookup()
 }
 async function fetchSongs(){
  if(!db)return
@@ -57,19 +61,25 @@ async function lookup(){
  if(presets[r.data.look?.style])applyLook(r.data.look);preview()
 }
 on('lookup',lookup);on('more',()=>{if(location.hash!=='#catalogo')location.hash='catalogo';else{limit+=40;catalog()}})
-$('search').oninput=()=>{found=[];genre='';limit=40;filters();location.hash='catalogo';catalog();drawFeed();$('comunidade').hidden=false;$('hint').textContent='Pressione Enter para procurar no catálogo da Apple Music.'}
+$('search').oninput=()=>{found=[];$('networkMore').hidden=true;genre='';limit=40;filters();location.hash='catalogo';catalog();drawFeed();$('comunidade').hidden=false;$('hint').textContent='Pressione Enter para procurar no catálogo da Apple Music.'}
 $('search').onkeydown=e=>{if(e.key==='Enter')$('net').click()}
-on('net',async()=>{
+let apiOffset=0,apiTerm=''
+on('net',()=>onlineResults(false));on('networkMore',()=>onlineResults(true))
+async function onlineResults(append){
  let q=$('search').value.trim();genre='';limit=40;filters();if(!q){$('search').focus();return notify('Digite uma música ou artista na busca.')}
- $('hint').textContent='Consultando a Apple Music…';$('net').disabled=true
+ if(!append||apiTerm!==q){apiOffset=0;found=[];apiTerm=q}
+ $('hint').textContent='Consultando a Apple Music…';$('net').disabled=$('networkMore').disabled=true
  try{
- let response=await fetch('https://itunes.apple.com/search?country=BR&entity=song&limit=100&term='+encodeURIComponent(q),{signal:AbortSignal.timeout(12000)})
+ let response=await fetch('https://itunes.apple.com/search?country=BR&entity=song&limit=100&offset='+apiOffset+'&term='+encodeURIComponent(q),{signal:AbortSignal.timeout(15000)})
  if(!response.ok)throw Error()
  let j=await response.json();if(q!==$('search').value.trim())return
- found=j.results.filter(s=>s.trackName&&s.artistName).map(s=>({title:s.trackName.slice(0,120),artist:s.artistName.slice(0,120)}))
- $('hint').textContent=found.length?'Resultados da Apple Music • use seu próprio áudio.':'Nenhum resultado da Apple Music.';location.hash='catalogo';catalog()
- }catch{$('hint').textContent='Busca externa indisponível. Tente novamente ou digite título e artista no editor.'}finally{$('net').disabled=false}
-})
+ let before=found.length,unique=new Map(found.map(s=>[songKey(s),s]))
+ for(let x of j.results)if(x.trackName&&x.artistName){let s={title:x.trackName.slice(0,120),artist:x.artistName.slice(0,120),art:x.artworkUrl100,url:x.trackViewUrl};unique.set(songKey(s),s)}
+ found=[...unique.values()];apiOffset+=j.results.length;limit=Math.max(40,found.length)
+ $('networkMore').hidden=j.results.length<100||before===found.length
+ $('hint').textContent=found.length?found.length+' resultados online • Apple Music. Para editar, use seu próprio áudio.':'Nenhum resultado da Apple Music. Tente a busca no Spotify.';location.hash='catalogo';catalog()
+ }catch{$('hint').textContent='Busca externa indisponível. Tente novamente ou abra a pesquisa do Spotify.'}finally{$('net').disabled=$('networkMore').disabled=false}
+}
 function offerPublication(){if(session&&info().artist&&info().title)$('status').append(button('Compartilhar com todos',()=>post()))}
 async function post(){
  if(!session)return account()
@@ -134,7 +144,7 @@ function startRoom(host){
  if(host&&!(window.RTCPeerConnection&&window.Peer))throw Error('Use um navegador compatível com WebRTC.')
  if(host&& !confirm('Transmitir o áudio e as letras do player para quem tiver o link até sair da sala?'))return
  if(host){
- ctx??=new AudioContext();ctx.resume()
+ ctx??=new AudioContext();ctx.resume();if(audio.sinkId&&ctx.setSinkId)ctx.setSinkId(audio.sinkId).catch(()=>notify('Confira a saída de som do sistema.'))
  if(!mediaSource){mediaSource=ctx.createMediaElementSource(audio);bus=ctx.createMediaStreamDestination();mediaSource.connect(bus);mediaSource.connect(ctx.destination)}
  audio.play().catch(()=>notify('Use o botão de reprodução.'))
  }else audio.pause()

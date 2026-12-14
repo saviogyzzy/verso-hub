@@ -53,3 +53,15 @@ create policy mfa_delete on public.lyrics as restrictive for delete to authentic
 create policy mfa_insert on storage.objects as restrictive for insert to authenticated with check ((select verso_private.allowed_write()));
 create policy mfa_delete on storage.objects as restrictive for delete to authenticated using ((select verso_private.allowed_write()));
 commit;
+
+begin;
+create table public.verso_profiles (
+ owner uuid primary key default auth.uid() references auth.users on delete cascade,
+ display_name text not null check (char_length(trim(display_name)) between 1 and 28),
+ avatar text check(avatar is null or (octet_length(avatar) <= 65536 and avatar ~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$'))
+);
+alter table public.verso_profiles enable row level security;
+revoke all on public.verso_profiles from anon,authenticated;
+grant select, insert, update(display_name,avatar,owner), delete on public.verso_profiles to authenticated;
+create policy private_profile on public.verso_profiles for all to authenticated using (owner=(select auth.uid()) and (select verso_private.allowed_write())) with check (owner=(select auth.uid()) and (select verso_private.allowed_write()));
+commit;

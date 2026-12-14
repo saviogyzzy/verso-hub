@@ -49,3 +49,9 @@ O cadastro atual funciona por senha. O site e o Studio 2.4.6 mostram o pedido de
 2. Após salvar a conexão, abra Authentication → Emails → Confirm sign up. Use o assunto “Confirme seu cadastro no Verso” e cole o HTML de emails/confirmar.html. Mantenha o campo de token intacto.
 3. Teste a entrega em uma caixa autorizada antes de exigir confirmação para os visitantes. Mantenha 8 dígitos e validade de 600 segundos para coincidir com a tela e a mensagem.
 4. Ative Confirm email em Authentication → Sign In / Providers e valide o fluxo com uma nova conta de teste. Se houver falha de entrega, pause a ativação e confira os registros do provedor. Não inclua credenciais no repositório.
+
+## Verso 2.4.7
+
+As capas são carregadas da Apple Music por URL com link para a música. Use Enter para pesquisar além da seleção e Mais resultados online para avançar nas páginas disponíveis. Para pesquisar no Spotify, use o atalho da faixa ou digite na página Spotify. Links de open.spotify.com para álbum, playlist ou faixa carregam o player oficial ao abrir. A seleção de dispositivo, a fila, a transmissão e a criação de letras operam sobre arquivos do Verso.
+
+O perfil privado usa uma miniatura JPEG quadrada de 200 px, com até 64 KiB já codificada. O banco aplica acesso por conta. O Hub aceita até 100 músicas na fila da sessão e pode compartilhar a saída via sala. A transmissão por link permite que qualquer pessoa que o receba escute a sala. A fila nativa do Studio é separada.
