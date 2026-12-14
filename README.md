@@ -40,3 +40,12 @@ Execute supabase.sql em projeto novo. O cadastro usa senha sem confirmação por
 Minha conta abre #conta e Músicas do Brasil abre #catalogo dentro do WebView2. A sessão é separada do navegador. O arquivo brasil.json contém títulos e artistas obtidos na seleção Top Brasil e em consultas temáticas do iTunes Search para a loja brasileira em 14/12/2026. Os filtros representam a busca de origem e podem incluir músicas internacionais. A busca online consulta o catálogo por demanda.
 
 No Supabase, limite cadastros e entradas e verificações de token a 5 por IP por 5 minutos. Configure 12 caracteres para senhas novas, senha atual na alteração e códigos de 8 dígitos por 600 segundos. A verificação TOTP é opcional. As políticas do banco exigem AAL2 para publicar e excluir em contas com fator verificado. Use um remetente autorizado e teste a entrega do SMTP antes de ativar a confirmação por e-mail.
+
+### Preparação do e-mail do Verso
+
+O cadastro atual funciona por senha. O site e o Studio 2.4.6 mostram o pedido de código quando o servidor exige confirmação. Quem fechar a tela pode tentar entrar com a mesma senha para retomar um cadastro pendente.
+
+1. Conclua a validação do telefone na Brevo. Insira a chave SMTP apenas no formulário privado de SMTP do Supabase. Confira remetente verificado, login SMTP, servidor smtp-relay.brevo.com e porta 587.
+2. Após salvar a conexão, abra Authentication → Emails → Confirm sign up. Use o assunto “Confirme seu cadastro no Verso” e cole o HTML de emails/confirmar.html. Mantenha o campo de token intacto.
+3. Teste a entrega em uma caixa autorizada antes de exigir confirmação para os visitantes. Mantenha 8 dígitos e validade de 600 segundos para coincidir com a tela e a mensagem.
+4. Ative Confirm email em Authentication → Sign In / Providers e valide o fluxo com uma nova conta de teste. Se houver falha de entrega, pause a ativação e confira os registros do provedor. Não inclua credenciais no repositório.

@@ -91,9 +91,15 @@ function account(){
  dialog(create?'Criar conta':'Entrar no Verso',create?'Nome de exibição de 3 a 28 letras, números ou _. Use uma senha exclusiva de pelo menos 12 caracteres.':'Use seu e-mail e senha.',[...(create?[name]:[]),email,password,action(create?'Cadastrar':'Entrar',async()=>{
  if(create&&password.value.length<12){out.textContent='Use pelo menos 12 caracteres.';throw {code:'weak_password'}};if(!email.checkValidity()||password.value.length<(create?12:1))throw Error('Verifique o e-mail e a senha.')
  let creds={email:email.value.trim(),password:password.value}
- if(!create)return db.auth.signInWithPassword(creds)
+ if(!create){
+ let result=await db.auth.signInWithPassword(creds)
+ if(result.error?.code==='email_not_confirmed'&&$('commands').contains(password)){
+  password.value='';emailCode(creds.email,false);return
+ }
+ return result
+}
  let username=name.value.trim();if(!/^[a-zA-Z0-9_]{3,28}$/.test(username))throw Error('Confira o nome de usuário.')
- let r=await db.auth.signUp({...creds,options:{data:{username}}});if(r.data?.session)notify('Conta criada. Você já pode publicar.');if(!r.error&&!r.data.session){password.value='';emailCode(email.value.trim());return};return r
+ let r=await db.auth.signUp({...creds,options:{data:{username}}});if(r.data?.session)notify('Conta criada. Você já pode publicar.');if(!r.error&&!r.data.session&&$('commands').contains(password)){password.value='';emailCode(creds.email);return};return r
  }),button(create?'Já tenho conta':'Criar conta',()=>view(!create)),...(cfg.google?[button('Google',()=>{$('modal').close();login()})]:[]),out])
  }
  view(false)
@@ -230,15 +236,52 @@ on('changePassword',()=>{
  dialog('Trocar senha','Escolha uma senha exclusiva para o Verso.',[current,field,apply,out])
 })
 $('modal').addEventListener('close',()=>{if(!$('modal').open)$('commands').replaceChildren()})
-function emailCode(email){
- let token=Object.assign(document.createElement('input'),{inputMode:'numeric',maxLength:8,autocomplete:'one-time-code',placeholder:'Código enviado ao e-mail'}),out=document.createElement('output')
- let verify=button('Confirmar',async()=>{
- verify.disabled=true
- try{
- let r=await db.auth.verifyOtp({email,token:token.value.trim(),type:'email'})
- if(r.error)throw r.error
- $('modal').close();notify('Cadastro confirmado.')
- }catch(e){out.textContent=e.status===429?authError(e):'Verifique se o código ainda é válido.'}finally{verify.disabled=false}
+function emailCode(email,justSent=true){
+ const token=Object.assign(document.createElement('input'),{inputMode:'numeric',maxLength:8,autocomplete:'one-time-code',placeholder:'Código de 8 dígitos'}),out=document.createElement('output')
+ token.setAttribute('aria-label',token.placeholder)
+ out.setAttribute('aria-live','polite')
+ const remainingKey='versoNextResend'
+ let until=Number(sessionStorage.getItem(remainingKey))||0,busy=false
+ function controls(){
+  if(!$('commands').contains(token))return
+  const seconds=Math.max(0,Math.ceil((until-Date.now())/1000))
+  resend.disabled=busy||seconds>0
+  resend.textContent=seconds?'Reenviar em '+seconds+' s':'Reenviar código'
+  verify.disabled=busy
+ }
+ function cooldown(seconds){
+  until=Date.now()+1000*seconds
+  sessionStorage.setItem(remainingKey,String(until))
+  controls()
+ }
+ const verify=button('Confirmar',async()=>{
+  if(busy)return
+  if(!/^\d{8}$/.test(token.value)){out.textContent='Digite os 8 números do e-mail.';token.focus();return}
+  busy=true;controls();out.textContent='Conferindo…'
+  try{
+   const r=await db.auth.verifyOtp({email,token:token.value,type:'email'})
+   if(r.error)throw r.error
+   if(!r.data?.session)throw Error()
+   if($('commands').contains(token))$('modal').close()
+   sessionStorage.removeItem(remainingKey);notify('E-mail confirmado. Você já entrou no Verso.')
+  }catch(e){
+   out.textContent=e.status===429?authError(e):'Código inválido ou expirado. Confira o e-mail mais recente ou solicite outro código.'
+   token.value='';token.focus()
+  }finally{busy=false;controls()}
  })
- dialog('Confirme seu e-mail','Digite o código de 8 dígitos em até 10 minutos.',[token,verify,button('Reenviar',async()=>{let r=await db.auth.resend({email,type:'signup'});out.textContent=r.error?authError(r.error):'Novo envio solicitado.'}),out])
+ const resend=button('Reenviar código',async()=>{
+  if(busy||Date.now()<until)return
+  busy=true;controls();out.textContent='Solicitando novo código…'
+  try{
+   const r=await db.auth.resend({email,type:'signup'})
+   if(r.error)throw r.error
+   cooldown(60);token.value='';token.focus();out.textContent='Confira o e-mail mais recente e a pasta de spam.'
+  }catch(e){if(e.status===429)cooldown(300);out.textContent=authError(e)}
+  finally{busy=false;controls()}
+ })
+ token.onkeydown=e=>{if(e.key==='Enter')verify.click()}
+ dialog('Confirme seu e-mail','Use o código enviado para '+email+'. Ele vale por 10 minutos. Se fechar esta janela, entre com e-mail e senha para voltar aqui.',[token,verify,resend,button('Voltar ao login',account),out])
+ if(justSent)cooldown(60)
+ controls();token.focus()
+ const timer=setInterval(()=>{if(!$('commands').contains(token)||!$('modal').open)clearInterval(timer);else controls()},500)
 }
