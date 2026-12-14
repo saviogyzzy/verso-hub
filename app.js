@@ -1,7 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id),cfg=window.versoConfig,db=cfg.url&&cfg.key?supabase.createClient(cfg.url,cfg.key):null
 let session,ctx,notice,selected=0,items=[],feed=[],audio=$('listen'),source,worker,currentSong,editing=-1
-const panels=['inicio','fila','spotify','dispositivos','catalogo','amigos','demos','comunidade','criar','packs','ajustes'],titles=['Aurora','Vértice','Cartas','Pulso'],genres=['Pop solar','Trap / Rap','Romântica','Eletrônica'],bg=['linear-gradient(115deg,#7d34eb,#fd6593)','linear-gradient(115deg,#922511,#fa7434)','linear-gradient(115deg,#125270,#4da5dc)','linear-gradient(115deg,#30421b,#8fba22)']
+const panels=['inicio','ouvir','fila','spotify','dispositivos','catalogo','amigos','demos','comunidade','criar','packs','ajustes'],titles=['Aurora','Vértice','Cartas','Pulso'],genres=['Pop solar','Trap / Rap','Romântica','Eletrônica'],bg=['linear-gradient(115deg,#7d34eb,#fd6593)','linear-gradient(115deg,#922511,#fa7434)','linear-gradient(115deg,#125270,#4da5dc)','linear-gradient(115deg,#30421b,#8fba22)']
 function notify(t){clearTimeout(notice);$('toast').textContent=t;$('toast').hidden=false;notice=setTimeout(()=>$('toast').hidden=true,4600)}
 function on(id,fn){$(id).onclick=async()=>{try{await fn()}catch(e){notify(e.message)}}}
 function button(t,fn){let b=document.createElement('button');b.textContent=t;b.onclick=async()=>{try{await fn()}catch(e){notify(e.message)}};return b}
@@ -68,7 +68,7 @@ function row(host,title,buttons){const r=document.createElement('div'),t=documen
 function render(){let h=$('tracks');h.textContent=items.length?items.length+' faixa(s)':'Seu pack está vazio.';items.forEach((s,i)=>row(h,s.name,[button('▶',()=>{if(worker)throw Error('Aguarde a IA.');currentSong=s.audio;editing=i;$('lrc').value=s.lrc;editInfo(s);setAudio(s.audio,'Meu pack');return audio.play()}),button('Editar',()=>{if(worker)throw Error('Aguarde a IA.');editing=i;currentSong=s.audio;setAudio(currentSong,'Seu pack');$('lrc').value=s.lrc;editInfo(s);location.hash='criar'}),button('↑',()=>{if(i>0){[items[i-1],items[i]]=[items[i],items[i-1]];editing=-1;render()}}),button('Remover',()=>{items.splice(i,1);editing=-1;render()})]))}
 render()
 on('add',()=>{if(!currentSong||!parse($('lrc').value).some(x=>x[1]))throw Error('Escolha um áudio e uma letra sincronizada.');if(editing<0&&items.length>=100)throw Error('Máximo de 100 faixas.');let s={cover:items[editing]?.cover,audio:currentSong,name:$('songTitle').value.trim()||base(currentSong.name),artist:$('singer').value.trim(),lrc:$('lrc').value,look:getLook()};if(editing>=0)items[editing]=s;else items.push(s);editing=-1;render();location.hash='packs'})
-async function append(files){
+async function readPairs(files){
  const added=[],map=new Map(files.map(f=>[f.name.toLowerCase(),f]))
  for(const f of files){if(!/\.(mp3|wav|m4a)$/i.test(f.name))continue
  let key=base(f.name),find=s=>map.get(key.toLowerCase()+s),lrc=await find('.lrc')?.text()
@@ -77,18 +77,29 @@ async function append(files){
  added.push({name:key.replace(/^\d+ - /,''),audio:f,lrc,look,meta:find('.lrc.json'),cover:find('.jpg')||find('.png')||find('.jpeg'),prefs:find('.verso')})
  }
  if(!added.length)throw Error('Use arquivos como Som.mp3 e Som.lrc juntos.')
+ return added
+}
+async function append(files){
+ const added=await readPairs(files)
  if(added.length+items.length>100)throw Error('Limite de 100 faixas.')
  items.push(...added);render();notify(added.length+' faixa(s) adicionada(s).')
 }
 input('pairs',append)
-input('loadpack',async([f])=>{
+async function unzipSongs(f,publicPack=false){
  if(f.size>120*1048576)throw Error('No site, use um ZIP de até 120 MB.')
  let count=0,size=0
  const data=fflate.unzipSync(new Uint8Array(await f.arrayBuffer()),{filter:e=>{
  if(++count>750||(size+=e.originalSize)>200*1048576||e.name.includes('..')||/[\\/:]/.test(e.name))throw Error('Estrutura do ZIP não aceita. Use os arquivos na raiz.')
+ if(publicPack){
+  if(/\.lrc$/i.test(e.name)&&e.originalSize>150000)throw Error('Letra muito grande para o player.')
+  return /\.(mp3|wav|m4a|lrc)$/i.test(e.name)
+ }
  return /\.(mp3|wav|m4a|lrc|esverso|lrc\.json|verso|jpg|jpeg|png)$/i.test(e.name)
  }})
- await append(Object.entries(data).map(([n,v])=>new File([v],n)));$('packname').value=base(f.name)
+ return Object.entries(data).map(([n,v])=>new File([v],n))
+}
+input('loadpack',async([f])=>{
+ await append(await unzipSongs(f));$('packname').value=base(f.name)
 })
 async function make(){
  if(!items.length||items.length>100)throw Error('Use de 1 a 100 músicas.')
@@ -104,7 +115,7 @@ async function make(){
 }
 const packName=()=>$('packname').value.trim()||'Verso Pack'
 on('download',async()=>download(await make(),packName()+'.zip'))
-on('how',()=>dialog('Do site para o jogo','Baixe o ZIP em Meus packs. Abra o Verso 2.4.5 no PC e escolha Importar ZIP. Selecione o arquivo inteiro. A playlist será criada automaticamente.'))
+on('how',()=>dialog('Do site para o jogo','Baixe o ZIP em Meus packs. Abra o Verso 2.4.7 no PC e escolha Importar ZIP. Selecione o arquivo inteiro. A playlist será criada automaticamente.'))
 $('online').textContent=db?'Comunidade online. O nome de exibição não comprova identidade.':'Modo local. O cadastro e a publicação dependem da configuração do servidor.'
 function login(){if(items.length&&db)return dialog('Guarde o seu pack','O login recarrega esta página. Baixe o ZIP antes de continuar.',[button('Baixar e entrar',async()=>{download(await make(),packName()+'.zip');$('modal').close();await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})})]);if(!db)return dialog('Modo local','O login e os envios ainda não estão configurados. Você já pode criar letras, montar um pack e baixar o ZIP.');return db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}).then(({error})=>{if(error)throw error})}
 on('login',()=>session?location.hash='ajustes':login());on('logout',async()=>{await db.auth.signOut();location.hash='inicio'})
@@ -115,6 +126,19 @@ function drawFeed(){
  if(!rows.length){h.textContent=q?'Nenhum pack encontrado.':db?'Ainda não há packs publicados.':'A comunidade está em modo local. Monte um pack e baixe o ZIP para compartilhar.';h.append(document.createElement('br'),button('Montar pack',()=>location.hash='packs'));return}
  for(let r of rows){
  let buttons=[button('↓ ZIP',async()=>{const {data,error}=await db.storage.from('verso-packs').download(r.object_name);if(error)throw error;download(data,r.title+'.zip')})]
+ const listenPack=button('▶ Ouvir pack',async()=>{
+  if(worker)throw Error('Aguarde a transcrição.')
+  listenPack.disabled=true;listenPack.textContent='Carregando…'
+  try{
+   const {data,error}=await db.storage.from('verso-packs').download(r.object_name)
+   if(error||!data||data.size>52428800)throw Error('Não foi possível carregar este pack.')
+   const songs=await readPairs(await unzipSongs(data,true))
+   for(const song of songs)song.artist=r.artist
+   const idx=playQueue.length;enqueue(songs)
+   location.hash='fila';playItem(playQueue[idx])
+  }finally{listenPack.disabled=false;listenPack.textContent='▶ Ouvir pack'}
+ })
+ buttons.unshift(listenPack)
  if(session?.user.id===r.owner)buttons.push(button('Excluir',async()=>{if(!confirm('Excluir este pack público?'))return;let x=await db.from('packs').delete().eq('id',r.id);if(x.error)throw x.error;const y=await db.storage.from('verso-packs').remove([r.object_name]);await refresh();if(y.error)throw y.error}))
  row(h,r.title+' • '+r.artist+' • '+r.tracks+' faixa(s)',buttons)
  }

@@ -1,11 +1,11 @@
 'use strict'
-const seeds=['Faroeste','Trono','O Que Eu Fiz no BoomBap','Slow Flows','Racks','Favorito','Filhote do Filhote'].map((title,i)=>({title,artist:i===6?'Carrossel':'Lino MC'}))
+const seeds=[{"title":"Faroeste","artist":"LinoMC","album":"Faroeste","duration":158,"art":"https://cdn-images.dzcdn.net/images/cover/eb8c5a2d6591892d6d5ab2b51328d350/250x250-000000-80-0-0.jpg","url":"https://www.deezer.com/track/3090515041"},{"title":"Trono","artist":"LinoMC","album":"Trono","duration":148,"art":"https://cdn-images.dzcdn.net/images/cover/2224758c5ea5f8298e2ab4338394ceb9/250x250-000000-80-0-0.jpg","url":"https://www.deezer.com/track/2994413811"},{"title":"O Que Eu Fiz no Boombap","artist":"LinoMC","album":"O Que Eu Fiz no Boombap","duration":213,"art":"https://cdn-images.dzcdn.net/images/cover/727f863999771158502c022cee12eae4/250x250-000000-80-0-0.jpg","url":"https://www.deezer.com/track/3349988461"},{"title":"Slow Flows","artist":"LinoMC","album":"Slow Flows","duration":117,"art":"https://cdn-images.dzcdn.net/images/cover/cff58c47b69d8700ccf5f82cd24ff268/250x250-000000-80-0-0.jpg","url":"https://www.deezer.com/track/3554232061"},{"title":"Racks","artist":"LinoMC","album":"Racks","duration":171,"art":"https://cdn-images.dzcdn.net/images/cover/4168208a38801bc14a20da361d6caee5/250x250-000000-80-0-0.jpg","url":"https://www.deezer.com/track/2512483691"},{"title":"Favorito","artist":"LinoMC","album":"Favorito","duration":199,"art":"https://cdn-images.dzcdn.net/images/cover/c4cde7493631b8d14643767c5245242f/250x250-000000-80-0-0.jpg","url":"https://www.deezer.com/track/2581373282"},{"title":"Filhote do Filhote","artist":"Turma do Carrossel","album":"Especial Fim De Ano 2012 - Astros Carrossel","duration":219,"art":"https://cdn-images.dzcdn.net/images/cover/fe69480a9e63644c5c6fd8e279bb238b/250x250-000000-80-0-0.jpg","url":"https://www.deezer.com/track/67413912"}]
 const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),songKey=s=>norm(s.artist)+'|'+norm(s.title)
 let remote=[],found=[],request=0,collection=[],genre='',limit=40
 function filters(){
  let el=$('filters');el.replaceChildren()
- for(let g of ['',...new Set(collection.map(x=>x.genre))]){
-  let b=button(g||'Tudo',()=>{genre=g;limit=40;found=[];$('networkMore').hidden=true;$('search').value='';location.hash='catalogo';filters();catalog()})
+ for(let g of ['','Com letra','Recentes',...new Set(collection.map(x=>x.genre))]){
+  let b=button(g||'Tudo',()=>{cancelDiscovery();genre=g;limit=40;found=[];$('networkMore').hidden=true;$('search').value='';location.hash='catalogo';filters();catalog()})
   if(genre===g)b.className='primary'
   el.append(b)
  }
@@ -15,31 +15,46 @@ fetch('brasil.json').then(r=>r.json()).then(rows=>{collection=rows;filters();cat
 function catalog(){
  let h=$('songs'),q=norm($('search').value),all=new Map(),home=!['#catalogo','#comunidade'].includes(location.hash)
  let known=new Map(remote.map(s=>[songKey(s),s]))
- for(let s of [...found,...(genre?[]:remote),...collection,...(genre?[]:seeds)])if((!genre||s.genre===genre)&&!all.has(songKey(s)))all.set(songKey(s),s)
+ let recent=recentSongs()
+ let pool=genre==='Recentes'?recent:genre==='Com letra'?remote:[...found,...recent,...seeds,...collection,...remote]
+ let rich=new Map()
+ for(let s of [...found,...recent,...seeds,...collection])if(s.art&&!rich.has(songKey(s)))rich.set(songKey(s),s)
+ for(let s of pool){
+  let key=songKey(s)
+  if(genre&&genre!=='Com letra'&&genre!=='Recentes'&&s.genre!==genre)continue
+  if(!all.has(key))all.set(key,{...s,...rich.get(key)})
+ }
  h.replaceChildren();$('filters').hidden=home
- let rows=[...all.values()].filter(s=>!q||found.includes(s)||norm(s.artist+s.title).includes(q)||norm(s.title+s.artist).includes(q)||$('search').value.split(/\s+/).every(x=>norm(s.artist+' '+s.title).includes(norm(x))))
+ let raw=$('search').value.trim(),onlineKeys=new Set(found.map(songKey))
+ let rows=[...all.values()].filter(s=>!q||onlineKeys.has(songKey(s))||matchSong(s,raw))
+ if(q)rows.sort((a,b)=>rankSong(b,raw)-rankSong(a,raw))
  $('more').hidden=!home&&rows.length<=limit
  $('more').textContent=home?'Explorar '+all.size+' músicas':'Mostrar mais • '+Math.min(limit,rows.length)+' de '+rows.length
- if(!q)$('hint').textContent=home?'Seleção brasileira • escolha uma música para adicionar ou abrir uma letra.':rows.length+' faixas • pesquise por título ou artista. Pressione Enter para buscar além da seleção.'
+ if(!q)$('hint').textContent=home?'Seleção brasileira • escolha uma música para adicionar ou abrir uma letra.':rows.length+' faixas • '+($('autoFind').checked?'Busca automática na Deezer e Apple Music.':'Use Buscar agora para pesquisar online.')
  rows.slice(0,home?6:limit).forEach((s,i)=>{
- let b=button('',()=>choose(s));b.className='song'
+ let b=button('',()=>openPublic(s));b.className='song'
  let icon=document.createElement('i'),title=document.createElement('span'),artist=document.createElement('em'),action=document.createElement('b')
- icon.style.background=bg[i%4];icon.textContent=s.title[0];title.textContent=s.title;artist.textContent=s.artist;title.append(artist);action.textContent=known.has(songKey(s))?'Ver letra ↗':'Adicionar letra ＋'
- if(s.art&&/^https:\/\/[^/]+\.mzstatic\.com\//.test(s.art)){let img=new Image();img.loading='lazy';img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>{icon.textContent=s.title[0]};icon.replaceChildren(img);img.src=s.art}
+ icon.style.background=bg[i%4];icon.textContent=s.title[0];title.textContent=s.title;artist.textContent=s.artist+(s.duration?' • '+Math.floor(s.duration/60)+':'+String(s.duration%60).padStart(2,'0'):'');title.append(artist);action.textContent=known.has(songKey(s))?'Com letra':''
+ if(coverURL(s.art)){let img=new Image();img.loading='lazy';img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>{icon.textContent=s.title[0]};icon.replaceChildren(img);img.src=s.art}
  b.append(icon,title,action)
- let wrap=document.createElement('div');wrap.className='songRow';let sp=button('Spotify ↗',()=>findSpotify(s.artist+' '+s.title));sp.title='Buscar no Spotify';wrap.append(b,sp)
- if(s.url&&s.url.startsWith('https://music.apple.com/')){let link=document.createElement('a');link.href=s.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Apple Music ↗';wrap.append(link)}
+ let wrap=document.createElement('div');wrap.className='songRow'
+ let play=button('▶ Ouvir',()=>openPublic(s));play.className='hear';play.setAttribute('aria-label','Ouvir '+s.title)
+ b.title='Ouvir '+s.title
+ wrap.append(b,play)
+ let ref=official(s)
+ if(ref){let link=document.createElement('a');link.href=s.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=ref.provider+' ↗';wrap.append(link)}
+ else wrap.append(button('Spotify ↗',()=>findSpotify(s.artist+' '+s.title)))
  h.append(wrap)
  })
- if(!h.children.length)h.textContent='Tente buscar na Apple Music ou preencha título e artista em Letras com IA.'
+ if(!h.children.length)h.textContent=genre==='Recentes'?'As músicas que você abrir aparecerão aqui.':genre==='Com letra'?'Ainda não há letras publicadas.':searching?'Buscando músicas…':'Nenhuma faixa encontrada. Tente o título e o nome do artista.'
 }
-function clearSong(){request++;$('songTitle').value=$('singer').value=$('matched').textContent=''}
+function clearSong(){editorSong=null;$('goListen').hidden=true;request++;$('songTitle').value=$('singer').value=$('matched').textContent=''}
 function editInfo(s){clearSong();$('songTitle').value=s.name;$('singer').value=s.artist||'';applyLook(s.look&&presets[s.look.style]?s.look:presets[0])}
 function info(){return {title:$('songTitle').value.trim(),artist:$('singer').value.trim()}}
 async function choose(s){
  if(worker)throw Error('Aguarde a geração atual.')
  if($('lrc').value&&!confirm('Abrir outra música e substituir o que está no editor?'))return
- onFileSwitch(null);audio.pause();audio.removeAttribute('src');audio.load();currentSong=null;editing=-1;$('lrc').value='';$('songTitle').value=s.title;$('singer').value=s.artist;$('now').textContent=s.title;$('artist').textContent=s.artist;$('status').textContent='Selecione sua gravação para ouvir e sincronizar.';location.hash='criar';preview();await lookup()
+ editorSong=s;$('goListen').hidden=false;rememberSong(s);onFileSwitch(null);audio.pause();audio.removeAttribute('src');audio.load();currentSong=null;editing=-1;$('lrc').value='';$('songTitle').value=s.title;$('singer').value=s.artist;$('now').textContent=s.title;$('artist').textContent=s.artist;$('status').textContent='Para gerar outra letra com IA, selecione uma gravação.';location.hash='criar';preview();await lookup()
 }
 async function fetchSongs(){
  if(!db)return
@@ -61,25 +76,169 @@ async function lookup(){
  if(presets[r.data.look?.style])applyLook(r.data.look);preview()
 }
 on('lookup',lookup);on('more',()=>{if(location.hash!=='#catalogo')location.hash='catalogo';else{limit+=40;catalog()}})
-$('search').oninput=()=>{found=[];$('networkMore').hidden=true;genre='';limit=40;filters();location.hash='catalogo';catalog();drawFeed();$('comunidade').hidden=false;$('hint').textContent='Pressione Enter para procurar no catálogo da Apple Music.'}
-$('search').onkeydown=e=>{if(e.key==='Enter')$('net').click()}
-let apiOffset=0,apiTerm=''
+let searchTimer,searchController,searching=false,cursor={},searchId=0,publicSong,publicVersion=0,publicLines=[],times=false
+const cache=new Map()
+function coverURL(link){
+ try{let u=new URL(link);return u.protocol==='https:'&&!u.username&&!u.password&&(/\.mzstatic\.com$/.test(u.hostname)||/\.dzcdn\.net$/.test(u.hostname))}catch{return false}
+}
+function official(s){
+ if(!s?.url)return
+ try{
+  let u=new URL(s.url)
+  if(u.protocol!=='https:'||u.username||u.password||u.port)return
+  if(u.hostname==='www.deezer.com'&&/^\/track\/\d+$/.test(u.pathname))return {provider:'Deezer',embed:'https://widget.deezer.com/widget/dark'+u.pathname,height:158}
+  if(u.hostname==='music.apple.com'&&/^\/[a-z]{2}\/(album|song)\//.test(u.pathname)){
+   u.hostname='embed.music.apple.com'
+   return {provider:'Apple Music',embed:u.href,height:180}
+  }
+ }catch{}
+}
+function recentKey(){return 'versoRecent:'+(session?.user?.id||'guest')}
+function recentSongs(){
+ try{return JSON.parse(localStorage.getItem(recentKey())||'[]').filter(s=>typeof s?.artist==='string'&&typeof s.title==='string'&&official(s)).slice(0,40)}catch{return []}
+}
+function rememberSong(s){
+ if(!official(s))return
+ try{localStorage.setItem(recentKey(),JSON.stringify([s,...recentSongs().filter(x=>songKey(x)!==songKey(s))].slice(0,40)))}catch{}
+}
+on('forgetSongs',()=>{localStorage.removeItem(recentKey());catalog();notify('Recentes deste dispositivo apagadas.')})
+function words(q){return q.toLowerCase().split(/[^\p{L}\p{N}]+/u).map(norm).filter(Boolean)}
+function matchSong(s,q){
+ let combined=norm(s.title+' '+s.artist)
+ return words(q).every(w=>combined.includes(w))||norm(s.artist+s.title).includes(norm(q))
+}
+function rankSong(s,q){
+ let n=norm(q),t=norm(s.title),a=norm(s.artist)
+ return (n===a+t||n===t+a?180:n===t?150:n===a?110:t.startsWith(n)?85:t.includes(n)?65:matchSong(s,q)?55:0)+(official(s)?2:0)
+}
+function cancelDiscovery(){
+ clearTimeout(searchTimer);searchController?.abort();searchId++;searching=false;cursor={};$('networkMore').hidden=true
+}
+async function getCatalog(provider,q,offset,signal){
+ const apple=provider!=='dz',market=provider==='us'?'US':'BR',key=JSON.stringify([provider,q.toLowerCase(),offset])
+ const hit=cache.get(key)
+ if(hit&&Date.now()-hit.time<300000)return hit.page
+ const endpoint=apple?'https://itunes.apple.com/search?country='+market+'&entity=song&limit=100&offset='+offset+'&term='+encodeURIComponent(q):cfg.url+'/functions/v1/verso-catalogo?q='+encodeURIComponent(q)+'&offset='+offset
+ const res=await fetch(endpoint,{signal,headers:apple?{}:{apikey:cfg.key},referrerPolicy:'strict-origin'})
+ if(!res.ok)throw Error('Fonte indisponível')
+ const j=await res.json()
+ const songs=apple?j.results.filter(x=>x.trackName&&x.artistName).map(x=>({title:x.trackName.slice(0,120),artist:x.artistName.slice(0,120),album:x.collectionName||'',duration:Math.round(x.trackTimeMillis/1000)||0,art:x.artworkUrl100,url:x.trackViewUrl})):j.songs
+ const page={songs:songs.filter(s=>typeof s.title==='string'&&typeof s.artist==='string'&&official(s)),next:apple?(j.results.length===100?offset+100:null):(j.more?offset+25:null)}
+ if(cache.size>=50)cache.delete(cache.keys().next().value)
+ cache.set(key,{time:Date.now(),page})
+ return page
+}
+function requestSearch(){
+ cancelDiscovery();found=[];genre='';limit=40;filters();location.hash='catalogo'
+ let q=$('search').value.trim()
+ searching=!!q&&$('autoFind').checked
+ catalog();drawFeed();$('comunidade').hidden=!q
+ if(!q)return
+ $('hint').textContent=searching?'Procurando no Verso, na Deezer e na Apple Music…':'Mostrando resultados locais. Use Buscar agora para consultar online.'
+ if(searching)searchTimer=setTimeout(()=>onlineResults(false),650)
+}
+$('autoFind').checked=localStorage.getItem('versoAutoSearch')!=='off'
+$('autoFind').onchange=()=>{localStorage.setItem('versoAutoSearch',$('autoFind').checked?'on':'off');cancelDiscovery()}
+$('search').oninput=requestSearch
+$('search').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('net').click()}
 on('net',()=>onlineResults(false));on('networkMore',()=>onlineResults(true))
 async function onlineResults(append){
- let q=$('search').value.trim();genre='';limit=40;filters();if(!q){$('search').focus();return notify('Digite uma música ou artista na busca.')}
- if(!append||apiTerm!==q){apiOffset=0;found=[];apiTerm=q}
- $('hint').textContent='Consultando a Apple Music…';$('net').disabled=$('networkMore').disabled=true
+ const q=$('search').value.trim()
+ if(!q){$('search').focus();return notify('Digite uma música ou artista.')}
+ const previous=cursor;cancelDiscovery();searching=true
+ const id=searchId,controller=searchController=new AbortController(),timeout=setTimeout(()=>controller.abort(),13500)
+ const valid=()=>id===searchId&&q===$('search').value.trim()
+ if(!append)found=[]
+ let fail=0,success=0,added=0,all=new Map(found.map(s=>[songKey(s),s]))
+ $('hint').textContent='Procurando na Deezer e na Apple Music…'
+ const lookupPage=async(source,term,offset)=>{
+  try{
+   const page=await getCatalog(source,term,offset,controller.signal)
+   if(!valid())return
+   success++
+   let count=0
+   for(let song of page.songs){
+    let key=songKey(song),old=all.get(key)
+    if(!old){all.set(key,song);count++;added++}
+    else if(!old.art&&song.art)all.set(key,song)
+   }
+   if(page.next!==null&&count>0)cursor[source]={term,offset:page.next}
+   found=[...all.values()];catalog()
+  }catch{fail++}
+ }
  try{
- let response=await fetch('https://itunes.apple.com/search?country=BR&entity=song&limit=100&offset='+apiOffset+'&term='+encodeURIComponent(q),{signal:AbortSignal.timeout(15000)})
- if(!response.ok)throw Error()
- let j=await response.json();if(q!==$('search').value.trim())return
- let before=found.length,unique=new Map(found.map(s=>[songKey(s),s]))
- for(let x of j.results)if(x.trackName&&x.artistName){let s={title:x.trackName.slice(0,120),artist:x.artistName.slice(0,120),art:x.artworkUrl100,url:x.trackViewUrl};unique.set(songKey(s),s)}
- found=[...unique.values()];apiOffset+=j.results.length;limit=Math.max(40,found.length)
- $('networkMore').hidden=j.results.length<100||before===found.length
- $('hint').textContent=found.length?found.length+' resultados online • Apple Music. Para editar, use seu próprio áudio.':'Nenhum resultado da Apple Music. Tente a busca no Spotify.';location.hash='catalogo';catalog()
- }catch{$('hint').textContent='Busca externa indisponível. Tente novamente ou abra a pesquisa do Spotify.'}finally{$('net').disabled=$('networkMore').disabled=false}
+  if(append)await Promise.all(Object.entries(previous).map(([src,p])=>lookupPage(src,p.term,p.offset)))
+  else{
+   const term=q.replace(/\s+[-–—|]\s+/g,' ').replace(/\s+/g,' ').trim()
+   await Promise.all([lookupPage('dz',term,0),lookupPage('br',term,0)])
+   if(valid()&&!controller.signal.aborted&&!found.some(s=>matchSong(s,term))){
+    const retry=term.replace(/\s*(?:\(|\[)?(?:vídeo oficial|clipe oficial|official video|official music video|lyrics|letra|áudio oficial|official audio)(?:\)|\])?$/i,'').trim()||term
+    await Promise.all([lookupPage('us',retry,0),...(retry!==term?[lookupPage('dz',retry,0)]:[])])
+   }
+  }
+ }finally{
+  clearTimeout(timeout)
+  if(valid()){
+   searching=false;catalog()
+   $('networkMore').hidden=!Object.keys(cursor).length
+   $('hint').textContent=!success?'Sem conexão com os catálogos. Mostrando resultados locais.':found.length?found.length+(found.length===1?' faixa online • ':' faixas online • ')+(fail?'uma fonte não respondeu. ':'')+'Use Ouvir para abrir sem MP3.':'Nenhum resultado online. Tente o nome do artista junto com o título.'
+   if(append&&added){limit=Math.max(limit,found.length);catalog()}
+  }
+ }
 }
+function renderLyrics(){
+ $('showTime').hidden=!publicLines.length
+ $('showTime').textContent=times?'Ocultar tempos':'Mostrar tempos'
+ $('publicText').textContent=publicLines.length?publicLines.map(([t,l])=>(times?stamp(t)+' ':'')+l.replace(/^[!~#]/,'')).join('\n'):'Ainda sem letra publicada para esta versão. Você pode ouvir a música sem enviar um arquivo.'
+}
+function loadOfficial(s){
+ const ref=official(s),area=$('publicPlayer')
+ area.replaceChildren()
+ $('recordLabel').textContent=ref?ref.provider+' • Player oficial':'Biblioteca do Verso'
+ $('recordTitle').textContent=s.title
+ $('recordArtist').textContent=[s.artist,s.album!==s.title?s.album:null,s.duration?Math.floor(s.duration/60)+':'+String(s.duration%60).padStart(2,'0'):null].filter(Boolean).join('  •  ')
+ $('publicArt').textContent=s.title[0]
+ if(coverURL(s.art)){
+  let img=new Image();img.alt='Capa de '+s.title;img.referrerPolicy='no-referrer'
+  img.onerror=()=>{if(img.isConnected)$('publicArt').textContent=s.title[0]}
+  img.src=s.art;$('publicArt').replaceChildren(img)
+ }
+ if(!ref){$('availability').textContent='Buscando um player para esta gravação…';return}
+ let frame=document.createElement('iframe');frame.title=ref.provider+' • '+s.title;frame.src=ref.embed;frame.allow='encrypted-media; fullscreen; autoplay';frame.referrerPolicy='strict-origin';frame.height=ref.height;area.append(frame)
+ let link=document.createElement('a');link.textContent='Abrir em '+ref.provider+' ↗';link.href=s.url;link.target='_blank';link.rel='noopener noreferrer'
+ $('availability').textContent='Aperte play acima. A faixa pode estar limitada a uma prévia, conforme sua conta e região. ';$('availability').append(link)
+}
+async function openPublic(s){
+ let id=++publicVersion
+ publicSong=s;times=false;audio.pause();location.hash='ouvir';window.scrollTo(0,0);rememberSong(s);loadOfficial(s)
+ publicLines=[];$('showTime').hidden=true;$('publicText').textContent='Procurando a letra publicada…'
+ if(!official(s)){
+  let term=(s.title+' '+s.artist).slice(0,140)
+  Promise.allSettled(['dz','br'].map(p=>getCatalog(p,term,0,AbortSignal.timeout(10000)))).then(pages=>{
+   if(id!==publicVersion)return
+   let x=pages.flatMap(r=>r.value?.songs||[]).find(t=>songKey(t)===songKey(s))
+   if(x){publicSong=x;rememberSong(x);loadOfficial(x)}
+   else $('availability').textContent='Nenhum player confirmado para esta versão. Tente buscar no Spotify.'
+  })
+ }
+ if(!db){renderLyrics();return}
+ try{
+  const r=await db.from('lyrics').select('lrc').eq('song_key',songKey(s)).maybeSingle()
+  if(id!==publicVersion)return
+  if(r.error)throw r.error
+  publicLines=parse(r.data?.lrc||'');renderLyrics()
+ }catch{if(id===publicVersion)$('publicText').textContent='A biblioteca de letras não respondeu. O player continua disponível.'}
+}
+on('returnSongs',()=>location.hash='catalogo')
+on('showTime',()=>{times=!times;renderLyrics()})
+on('spTrack',()=>findSpotify(publicSong.artist+' '+publicSong.title))
+on('toEditor',()=>choose(publicSong))
+on('goListen',()=>openPublic(editorSong))
+let editorSong=null
+function stopPublic(){publicVersion++;$('publicPlayer').replaceChildren()}
+addEventListener('hashchange',()=>{if(location.hash!=='#ouvir')stopPublic()})
+audio.addEventListener('play',()=>{if(location.hash==='#ouvir'){stopPublic();$('availability').textContent='O player local iniciou. ';$('availability').append(button('Voltar à música pública',()=>openPublic(publicSong)))}})
+
 function offerPublication(){if(session&&info().artist&&info().title)$('status').append(button('Compartilhar com todos',()=>post()))}
 async function post(){
  if(!session)return account()

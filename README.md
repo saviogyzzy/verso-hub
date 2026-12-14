@@ -55,3 +55,9 @@ O cadastro atual funciona por senha. O site e o Studio 2.4.6 mostram o pedido de
 As capas são carregadas da Apple Music por URL com link para a música. Use Enter para pesquisar além da seleção e Mais resultados online para avançar nas páginas disponíveis. Para pesquisar no Spotify, use o atalho da faixa ou digite na página Spotify. Links de open.spotify.com para álbum, playlist ou faixa carregam o player oficial ao abrir. A seleção de dispositivo, a fila, a transmissão e a criação de letras operam sobre arquivos do Verso.
 
 O perfil privado usa uma miniatura JPEG quadrada de 200 px, com até 64 KiB já codificada. O banco aplica acesso por conta. O Hub aceita até 100 músicas na fila da sessão e pode compartilhar a saída via sala. A transmissão por link permite que qualquer pessoa que o receba escute a sala. A fila nativa do Studio é separada.
+
+## Busca automática e audição pública
+
+No Hub e no catálogo do Studio 2.4.7, a busca consulta Apple Music e a função Supabase verso-catalogo (Deezer) após uma pausa na digitação. Em Preferências é possível desligar a busca automática e apagar os recentes. As últimas 40 músicas abertas ficam no navegador ou no perfil local do WebView2, separadas por conta. O histórico não é uma publicação pública. Mais resultados online busca a próxima página disponível.
+
+Ouvir abre o player oficial e permite ler uma letra já publicada sem enviar áudio. A duração liberada depende do provedor. A letra é apresentada separadamente com horários opcionais. O áudio externo permanece com o provedor. Para transcrever com IA, escolha uma gravação local. Na Comunidade, Ouvir pack carrega as faixas e letras do ZIP em memória na fila da sessão.
