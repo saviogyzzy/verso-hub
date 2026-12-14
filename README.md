@@ -34,3 +34,9 @@ As salas usam PeerJS e WebRTC. O criador transmite o player e a linha visível a
 ## Cadastro por e-mail
 
 Execute supabase.sql em projeto novo. O cadastro usa senha sem confirmação por e-mail. Não confie no endereço para comprovar identidade. Não há recuperação automática de senha. O nome de usuário é de exibição. Use e-mail e senha para entrar. Configure google:true em versoConfig apenas quando o provedor estiver ativo. Nunca coloque credenciais privadas no site.
+
+## Verso 2.4.6
+
+Minha conta abre #conta e Músicas do Brasil abre #catalogo dentro do WebView2. A sessão é separada do navegador. O arquivo brasil.json contém títulos e artistas obtidos na seleção Top Brasil e em consultas temáticas do iTunes Search para a loja brasileira em 14/12/2026. Os filtros representam a busca de origem e podem incluir músicas internacionais. A busca online consulta o catálogo por demanda.
+
+No Supabase, limite cadastros e entradas e verificações de token a 5 por IP por 5 minutos. Configure 12 caracteres para senhas novas, senha atual na alteração e códigos de 8 dígitos por 600 segundos. A verificação TOTP é opcional. As políticas do banco exigem AAL2 para publicar e excluir em contas com fator verificado. Use um remetente autorizado e teste a entrega do SMTP antes de ativar a confirmação por e-mail.

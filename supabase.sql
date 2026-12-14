@@ -36,3 +36,20 @@ grant insert(song_key,title,artist,lrc,look),delete on public.lyrics to authenti
 create policy read_lyrics on public.lyrics for select using(true);
 create policy post_lyrics on public.lyrics for insert to authenticated with check(owner=auth.uid());
 create policy remove_lyrics on public.lyrics for delete to authenticated using(owner=auth.uid());
+
+begin;
+create schema if not exists verso_private;
+revoke all on schema verso_private from public;
+grant usage on schema verso_private to authenticated;
+create or replace function verso_private.allowed_write() returns boolean language sql stable security definer set search_path = '' as $$
+select (select auth.uid()) is not null and (coalesce(auth.jwt()->>'aal','')='aal2' or not exists(select 1 from auth.mfa_factors where user_id=auth.uid() and status='verified'));
+$$;
+revoke all on function verso_private.allowed_write() from public,anon;
+grant execute on function verso_private.allowed_write() to authenticated;
+create policy mfa_insert on public.packs as restrictive for insert to authenticated with check ((select verso_private.allowed_write()));
+create policy mfa_delete on public.packs as restrictive for delete to authenticated using ((select verso_private.allowed_write()));
+create policy mfa_insert on public.lyrics as restrictive for insert to authenticated with check ((select verso_private.allowed_write()));
+create policy mfa_delete on public.lyrics as restrictive for delete to authenticated using ((select verso_private.allowed_write()));
+create policy mfa_insert on storage.objects as restrictive for insert to authenticated with check ((select verso_private.allowed_write()));
+create policy mfa_delete on storage.objects as restrictive for delete to authenticated using ((select verso_private.allowed_write()));
+commit;

@@ -6,7 +6,7 @@ function notify(t){clearTimeout(notice);$('toast').textContent=t;$('toast').hidd
 function on(id,fn){$(id).onclick=async()=>{try{await fn()}catch(e){notify(e.message)}}}
 function button(t,fn){let b=document.createElement('button');b.textContent=t;b.onclick=async()=>{try{await fn()}catch(e){notify(e.message)}};return b}
 function dialog(title,text,actions=[]){$('title').textContent=title;$('message').textContent=text;$('commands').replaceChildren(...actions);$('modal').showModal()}
-function page(){let p=location.hash.slice(1);if(!panels.includes(p))p='inicio';for(let k of panels)$(k).hidden=k!==p&&!(p==='inicio'&&['catalogo','demos','comunidade'].includes(k)||p==='catalogo'&&k==='comunidade'&&$('search').value);document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+p));if(typeof catalog==='function')catalog();window.scrollTo(0,0)}
+function page(){let p=location.hash.slice(1);if(p==='conta')p='ajustes';if(!panels.includes(p))p='inicio';for(let k of panels)$(k).hidden=k!==p&&!(p==='inicio'&&['catalogo','demos','comunidade'].includes(k)||p==='catalogo'&&k==='comunidade'&&$('search').value);document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+p));if(typeof catalog==='function')catalog();window.scrollTo(0,0)}
 window.onhashchange=page;page()
 document.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>location.hash=b.dataset.to)
 $('reduce').checked=localStorage.reduce==='1'||(localStorage.reduce==null&&matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -108,7 +108,7 @@ on('how',()=>dialog('Do site para o jogo','Baixe o ZIP em Meus packs. Abra o Ver
 $('online').textContent=db?'Comunidade online. O nome de exibição não comprova identidade.':'Modo local. O cadastro e a publicação dependem da configuração do servidor.'
 function login(){if(items.length&&db)return dialog('Guarde o seu pack','O login recarrega esta página. Baixe o ZIP antes de continuar.',[button('Baixar e entrar',async()=>{download(await make(),packName()+'.zip');$('modal').close();await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})})]);if(!db)return dialog('Modo local','O login e os envios ainda não estão configurados. Você já pode criar letras, montar um pack e baixar o ZIP.');return db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}).then(({error})=>{if(error)throw error})}
 on('login',()=>session?location.hash='ajustes':login());on('logout',async()=>{await db.auth.signOut();location.hash='inicio'})
-function auth(s){session=s;$('login').textContent=s?(s.user.user_metadata?.username||'Minha conta'):'Entrar';$('logout').hidden=!s;drawFeed()}
+function auth(s){session=s;$('login').textContent=s?(typeof s.user.user_metadata?.username==='string'?s.user.user_metadata.username.slice(0,28):'Minha conta'):'Entrar';$('logout').hidden=!s;drawFeed()}
 function drawFeed(){
  let h=$('feed'),q=$('search').value.toLowerCase().trim();h.replaceChildren()
  let rows=feed.filter(r=>(r.title+' '+r.artist).toLowerCase().includes(q))
@@ -140,4 +140,4 @@ function publish(){
  dialog('Publicar '+packName(),'O áudio, as letras, as capas e os estilos ficarão públicos. Publique apenas arquivos que você pode compartilhar. Ao publicar, você confirma ter essa autorização.',[artist,submit])
 }
 on('publish',publish);on('share',publish)
-if(db)db.auth.onAuthStateChange((_,s)=>auth(s));refresh().catch(e=>notify(e.message))
+if(db)db.auth.onAuthStateChange((_,s)=>{auth(s);setTimeout(()=>securityState(s),0)});refresh().catch(e=>notify(e.message))
