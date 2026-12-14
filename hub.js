@@ -25,7 +25,7 @@ function catalog(){
  let b=button('',()=>choose(s));b.className='song'
  let icon=document.createElement('i'),title=document.createElement('span'),artist=document.createElement('em'),action=document.createElement('b')
  icon.style.background=bg[i%4];icon.textContent=s.title[0];title.textContent=s.title;artist.textContent=s.artist;title.append(artist);action.textContent=known.has(songKey(s))?'Ver letra ↗':'Adicionar letra ＋'
- if(s.art&&/^https:\/\/[^/]+\.mzstatic\.com\//.test(s.art)){let img=new Image();img.loading='lazy';img.alt='';img.src=s.art;img.onload=()=>icon.replaceChildren(img)}
+ if(s.art&&/^https:\/\/[^/]+\.mzstatic\.com\//.test(s.art)){let img=new Image();img.loading='lazy';img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>{icon.textContent=s.title[0]};icon.replaceChildren(img);img.src=s.art}
  b.append(icon,title,action)
  let wrap=document.createElement('div');wrap.className='songRow';let sp=button('Spotify ↗',()=>findSpotify(s.artist+' '+s.title));sp.title='Buscar no Spotify';wrap.append(b,sp)
  if(s.url&&s.url.startsWith('https://music.apple.com/')){let link=document.createElement('a');link.href=s.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Apple Music ↗';wrap.append(link)}
