@@ -22,3 +22,15 @@ No GitHub Pages, selecione a raiz da branch main como origem. Os arquivos estát
 Use MP3, M4A ou WAV junto com letras LRC de mesmo nome na raiz do ZIP. O site aceita também .esverso, .lrc.json, .verso e capas JPG ou PNG. Até 100 músicas. Leitura web limitada a 120 MB compactados e 200 MB descompactados. A publicação limita cada ZIP a 50 MB. Use o botão Importar ZIP do Verso no Windows para ouvir. Os arquivos de áudio e os textos devem ter autorização para distribuição.
 
 As bibliotecas vendorizadas incluem fflate e supabase-js. As licenças acompanham o código em vendor.
+
+## Biblioteca e salas
+
+A busca por Enter envia a consulta à Apple Music. Só nomes de faixas e artistas entram nos resultados. A prévia usa seu próprio áudio. A publicação de uma letra exige confirmação e envia texto sincronizado e estilo. Para distinguir versões ao vivo ou remixes, inclua a versão no título. Quem abriu o catálogo antes da publicação pode atualizar a página ou buscar diretamente no editor. O catálogo inicial carrega as 500 últimas publicações e mostra até 100 resultados por busca.
+
+Salve packs no IndexedDB com Salvar neste dispositivo. Remover dados do navegador pode apagar coleções. Mantenha uma cópia ZIP. Estilos são guardados em localStorage. A análise do vídeo roda em 24 quadros e classifica tipografia com o modelo local typography.json.
+
+As salas usam PeerJS e WebRTC. O criador transmite o player e a linha visível a até seis convidados pelo link. Uma conexão direta pode expor o endereço IP e falhar em redes restritas. Encerre a sala antes de abrir uma música privada.
+
+## Cadastro por e-mail
+
+Execute supabase.sql em projeto novo. Ative a confirmação de e-mail e inclua {{ .Token }} no corpo do modelo de confirmação de cadastro. Configure um SMTP autorizado para o público. O nome de usuário é de exibição. Use e-mail e senha para entrar. Configure google:true em versoConfig apenas quando o provedor estiver ativo. Nunca coloque credenciais privadas no site.

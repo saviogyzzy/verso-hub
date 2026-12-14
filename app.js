@@ -1,12 +1,12 @@
 'use strict'
 const $=id=>document.getElementById(id),cfg=window.versoConfig,db=cfg.url&&cfg.key?supabase.createClient(cfg.url,cfg.key):null
 let session,ctx,notice,selected=0,items=[],feed=[],audio=$('listen'),source,worker,currentSong,editing=-1
-const panels=['inicio','comunidade','criar','packs','ajustes'],titles=['Aurora','Vértice','Cartas','Pulso'],genres=['Pop solar','Trap / Rap','Romântica','Eletrônica'],bg=['linear-gradient(115deg,#7d34eb,#fd6593)','linear-gradient(115deg,#922511,#fa7434)','linear-gradient(115deg,#125270,#4da5dc)','linear-gradient(115deg,#30421b,#8fba22)']
+const panels=['inicio','catalogo','amigos','demos','comunidade','criar','packs','ajustes'],titles=['Aurora','Vértice','Cartas','Pulso'],genres=['Pop solar','Trap / Rap','Romântica','Eletrônica'],bg=['linear-gradient(115deg,#7d34eb,#fd6593)','linear-gradient(115deg,#922511,#fa7434)','linear-gradient(115deg,#125270,#4da5dc)','linear-gradient(115deg,#30421b,#8fba22)']
 function notify(t){clearTimeout(notice);$('toast').textContent=t;$('toast').hidden=false;notice=setTimeout(()=>$('toast').hidden=true,4600)}
 function on(id,fn){$(id).onclick=async()=>{try{await fn()}catch(e){notify(e.message)}}}
 function button(t,fn){let b=document.createElement('button');b.textContent=t;b.onclick=async()=>{try{await fn()}catch(e){notify(e.message)}};return b}
 function dialog(title,text,actions=[]){$('title').textContent=title;$('message').textContent=text;$('commands').replaceChildren(...actions);$('modal').showModal()}
-function page(){let p=location.hash.slice(1);if(!panels.includes(p))p='inicio';for(let k of panels)$(k).hidden=k!==p&&!(p==='inicio'&&k==='comunidade');document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+p));window.scrollTo(0,0)}
+function page(){let p=location.hash.slice(1);if(!panels.includes(p))p='inicio';for(let k of panels)$(k).hidden=k!==p&&!(p==='inicio'&&['catalogo','demos','comunidade'].includes(k)||p==='catalogo'&&k==='comunidade'&&$('search').value);document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+p));if(typeof catalog==='function')catalog();window.scrollTo(0,0)}
 window.onhashchange=page;page()
 document.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>location.hash=b.dataset.to)
 $('reduce').checked=localStorage.reduce==='1'||(localStorage.reduce==null&&matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -25,20 +25,19 @@ function soundDemo(i){
  return new File([buf],titles[i]+'.wav',{type:'audio/wav'})
 }
 function setAudio(file,by){audio.pause();if(source)URL.revokeObjectURL(source);source=URL.createObjectURL(file);audio.src=source;$('now').textContent=file.name.replace(/\.[^.]+$/,'');$('artist').textContent=by}
-function demo(i,play=true){if(currentSong&&$('lrc').value&&!confirm('Trocar o áudio da prévia? A letra em edição será limpa.'))return;currentSong=null;editing=-1;$('lrc').value='';selected=(i+4)%4;setAudio(soundDemo(selected),genres[selected]+' • Verso');document.querySelectorAll('.card').forEach((el,j)=>el.classList.toggle('active',selected===j));if(play)audio.play().catch(()=>{})}
+function demo(i,play=true){if($('lrc').value&&!confirm('Trocar o áudio da prévia? A letra em edição será limpa.'))return;clearSong();currentSong=null;editing=-1;$('lrc').value='';selected=(i+4)%4;setAudio(soundDemo(selected),genres[selected]+' • Verso');document.querySelectorAll('.card').forEach((el,j)=>el.classList.toggle('active',selected===j));if(play)audio.play().catch(()=>{})}
 titles.forEach((t,i)=>{let c=button('',()=>demo(i));c.className='card';c.innerHTML='<div class="art">'+t+'</div><strong>'+genres[i]+'</strong><span>▶ &nbsp; Prévia de 12 s</span>';c.style.setProperty('--bg',bg[i]);$('styles').append(c)})
 on('play',()=>{if(!audio.src)demo(0,false);return audio.paused?audio.play():audio.pause()});on('prev',()=>demo(selected-1));on('next',()=>demo(selected+1))
 audio.onplay=()=>$('play').textContent='Ⅱ';audio.onpause=()=>$('play').textContent='▶'
 $('position').oninput=()=>{if(audio.duration)audio.currentTime=audio.duration*$('position').value/100}
 function parse(t){let a=[];for(let l of t.split(/\r?\n/)){let m=l.match(/^\s*\[(\d+):(\d+(?:[.,]\d+)?)\](.*)$/);if(m)a.push([+m[1]*60+Number(m[2].replace(',','.')),m[3].trim()])}return a.sort((a,b)=>a[0]-b[0])}
 function stamp(t){let n=Math.round(Math.max(0,t)*100);return '['+String(Math.floor(n/6000)).padStart(2,'0')+':'+(n%6000/100).toFixed(2).padStart(5,'0')+']'}
-function preview(){let t=audio.currentTime,a=parse($('lrc').value),k=a.findLastIndex(v=>v[0]<=t);$('caption').textContent=k<0?'♪':a[k][1].replace(/^[!~#]/,'');$('caption').style.color=k<0||t-a[k][0]<((a[k+1]?.[0]??t+2)-a[k][0])*.5?$('first').value:$('second').value}
-audio.ontimeupdate=()=>{$('position').value=100*audio.currentTime/audio.duration||0;$('time').textContent=stamp(audio.currentTime).slice(1,6);preview()};$('lrc').oninput=preview
+audio.ontimeupdate=()=>{$('position').value=100*audio.currentTime/audio.duration||0;$('time').textContent=stamp(audio.currentTime).slice(1,6);preview()};$('lrc').oninput=()=>preview()
 function mark(d){let box=$('lrc'),a=box.selectionStart,i=box.value.lastIndexOf('\n',a-1)+1,j=box.value.indexOf('\n',i);if(j<0)j=box.value.length;let l=box.value.slice(i,j);box.setRangeText(stamp(d==null?audio.currentTime:(parse(l)[0]?.[0]??audio.currentTime)+d)+l.replace(/^\s*\[[^\]]+\]/,''),i,j,'end');let k=box.selectionEnd+(d==null?1:0);box.focus();box.setSelectionRange(k,k);preview()}
 on('mark',()=>mark());on('back',()=>mark(-.1));on('forward',()=>mark(.1))
 function download(file,name){let link=document.createElement('a');link.href=URL.createObjectURL(file);link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
 function input(id,fn){$(id).onchange=async e=>{let files=Array.from(e.target.files);e.target.value='';try{if(files.length)await fn(files)}catch(err){notify(err.message)}}}
-input('audiofile',([f])=>{if(worker)throw Error('Cancele a geração atual.');if($('lrc').value&& !confirm('Abrir outro áudio e limpar a letra do editor?'))return;editing=-1;currentSong=f;setAudio(f,'Seu áudio');$('lrc').value='';$('status').textContent=f.name})
+input('audiofile',([f])=>{if(worker)throw Error('Cancele a geração atual.');if(currentSong&&$('lrc').value&&!confirm('Trocar a gravação e manter a letra atual?'))return;editing=-1;if(currentSong&&!$('lrc').value)clearSong();if(!$('songTitle').value)$('songTitle').value=base(f.name);currentSong=f;setAudio(f,'Seu áudio');$('status').textContent=f.name})
 input('loadlrc',async([f])=>{$('lrc').value=await f.text();preview()})
 on('save',()=>download(new Blob([$('lrc').value]),(currentSong?.name.replace(/\.[^.]+$/,'')||'Verso')+'.lrc'))
 function stop(){worker?.terminate();worker=null;$('generate').disabled=false;$('abort').hidden=true}
@@ -59,16 +58,16 @@ on('generate',async()=>{
  if(currentSong!==song)return
  let lines=[],group=[];function flush(){if(group.length){lines.push(stamp(group[0].timestamp[0])+group.map(w=>w.text.trim()).join(' '));group=[]}}
  for(let word of r.words){if(word.timestamp[0]==null)continue;let prev=group.at(-1);if(prev&&(group.length>=4||word.timestamp[0]-prev.timestamp[1]>.45))flush();group.push(word);if(/[.!?]$/.test(word.text))flush()}flush()
- if(lines.length)$('lrc').value=lines.join('\n');$('status').textContent=lines.length?'Letra pronta. Ouça e ajuste os tempos antes de publicar.':'Não detectei voz. Tente outra gravação.'}
+ if(lines.length){$('lrc').value=lines.join('\n');preview();offerPublication()}$('status').textContent=lines.length?'Letra pronta. Ouça e ajuste os tempos antes de publicar.':'Não detectei voz. Tente outra gravação.'}
  worker.onerror=()=>{stop();$('status').textContent='Falha ao iniciar a IA. Confira a conexão e tente o modelo leve.'}
  worker.postMessage({data,language:$('language').value,model:$('model').value},[data.buffer])
  }catch(e){stop();$('status').textContent=e.message}
 })
 const enc=new TextEncoder(),dec=new TextDecoder(),base=n=>n.replace(/\.[^.]+$/,'')
 function row(host,title,buttons){const r=document.createElement('div'),t=document.createElement('strong');t.textContent=title;r.className='track';r.append(t,...buttons);host.append(r)}
-function render(){let h=$('tracks');h.textContent=items.length?items.length+' faixa(s)':'Seu pack está vazio.';items.forEach((s,i)=>row(h,s.name,[button('▶',()=>{currentSong=s.audio;editing=i;$('lrc').value=s.lrc;setAudio(s.audio,'Meu pack');return audio.play()}),button('Editar',()=>{if(worker)throw Error('Aguarde a IA.');editing=i;currentSong=s.audio;setAudio(currentSong,'Seu pack');$('lrc').value=s.lrc;$('first').value=s.look?.hexColor||'#ffffff';$('second').value=s.look?.endColor||'#39eb8a';location.hash='criar'}),button('↑',()=>{if(i>0){[items[i-1],items[i]]=[items[i],items[i-1]];editing=-1;render()}}),button('Remover',()=>{items.splice(i,1);editing=-1;render()})]))}
+function render(){let h=$('tracks');h.textContent=items.length?items.length+' faixa(s)':'Seu pack está vazio.';items.forEach((s,i)=>row(h,s.name,[button('▶',()=>{if(worker)throw Error('Aguarde a IA.');currentSong=s.audio;editing=i;$('lrc').value=s.lrc;editInfo(s);setAudio(s.audio,'Meu pack');return audio.play()}),button('Editar',()=>{if(worker)throw Error('Aguarde a IA.');editing=i;currentSong=s.audio;setAudio(currentSong,'Seu pack');$('lrc').value=s.lrc;editInfo(s);location.hash='criar'}),button('↑',()=>{if(i>0){[items[i-1],items[i]]=[items[i],items[i-1]];editing=-1;render()}}),button('Remover',()=>{items.splice(i,1);editing=-1;render()})]))}
 render()
-on('add',()=>{if(!currentSong||!parse($('lrc').value).some(x=>x[1]))throw Error('Escolha um áudio e uma letra sincronizada.');let s={audio:currentSong,name:base(currentSong.name),lrc:$('lrc').value,look:{...(items[editing]?.look||{}),version:1,name:'Verso Hub',style:3,hexColor:$('first').value,endColor:$('second').value,switchAt:.5}};if(editing>=0)items[editing]=s;else items.push(s);editing=-1;render();location.hash='packs'})
+on('add',()=>{if(!currentSong||!parse($('lrc').value).some(x=>x[1]))throw Error('Escolha um áudio e uma letra sincronizada.');if(editing<0&&items.length>=100)throw Error('Máximo de 100 faixas.');let s={cover:items[editing]?.cover,audio:currentSong,name:$('songTitle').value.trim()||base(currentSong.name),artist:$('singer').value.trim(),lrc:$('lrc').value,look:getLook()};if(editing>=0)items[editing]=s;else items.push(s);editing=-1;render();location.hash='packs'})
 async function append(files){
  const added=[],map=new Map(files.map(f=>[f.name.toLowerCase(),f]))
  for(const f of files){if(!/\.(mp3|wav|m4a)$/i.test(f.name))continue
@@ -106,10 +105,10 @@ async function make(){
 const packName=()=>$('packname').value.trim()||'Verso Pack'
 on('download',async()=>download(await make(),packName()+'.zip'))
 on('how',()=>dialog('Do site para o jogo','Baixe o ZIP em Meus packs. Abra o Verso 2.4.5 no PC e escolha Importar ZIP. Selecione o arquivo inteiro. A playlist será criada automaticamente.'))
-$('online').textContent=db?'Serviço da comunidade configurado.':'Modo local. O login Google e a publicação dependem da configuração do servidor.'
+$('online').textContent=db?'Serviço da comunidade configurado.':'Modo local. O cadastro e a publicação dependem da configuração do servidor.'
 function login(){if(items.length&&db)return dialog('Guarde o seu pack','O login recarrega esta página. Baixe o ZIP antes de continuar.',[button('Baixar e entrar',async()=>{download(await make(),packName()+'.zip');$('modal').close();await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})})]);if(!db)return dialog('Modo local','O login e os envios ainda não estão configurados. Você já pode criar letras, montar um pack e baixar o ZIP.');return db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}).then(({error})=>{if(error)throw error})}
 on('login',()=>session?location.hash='ajustes':login());on('logout',async()=>{await db.auth.signOut();location.hash='inicio'})
-function auth(s){session=s;$('login').textContent=s?'Minha conta':'Entrar com Google';$('logout').hidden=!s;drawFeed()}
+function auth(s){session=s;$('login').textContent=s?(s.user.user_metadata?.username||'Minha conta'):'Entrar';$('logout').hidden=!s;drawFeed()}
 function drawFeed(){
  let h=$('feed'),q=$('search').value.toLowerCase().trim();h.replaceChildren()
  let rows=feed.filter(r=>(r.title+' '+r.artist).toLowerCase().includes(q))
@@ -124,7 +123,7 @@ async function refresh(){if(db){const {data,error}=await db.from('packs').select
 $('search').oninput=()=>{if($('search').value)location.hash='comunidade';drawFeed()};on('refresh',refresh)
 function publish(){
  if(!items.length){location.hash='packs';return notify('Adicione faixas antes de publicar.')}
- if(!session)return dialog('Entre antes de montar o pack','O login Google recarrega a página. Baixe o ZIP, entre na conta e abra o pack novamente.',[button('Ir aos packs',()=>{$('modal').close();location.hash='packs'})])
+ if(!session)return account()
  let artist=document.createElement('input');artist.placeholder='Nome público do artista';artist.maxLength=48
  let submit=button('Publicar pack',async()=>{
  if(!artist.value.trim())return notify('Informe o artista.')
