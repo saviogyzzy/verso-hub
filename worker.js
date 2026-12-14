@@ -5,7 +5,7 @@ self.onmessage=async({data:{data,language,model}})=>{
  env.backends.onnx.wasm.numThreads=1
  const send=status=>postMessage({status})
  send('Carregando Whisper…')
- const asr=await pipeline('automatic-speech-recognition','onnx-community/whisper-'+model,{device:'wasm',dtype:'q8',progress_callback:e=>{if(e.status==='progress')send('Modelo • '+e.file+' • '+Math.round(e.progress)+'%')}})
+ const asr=await pipeline('automatic-speech-recognition','onnx-community/whisper-'+model+'_timestamped',{device:'wasm',dtype:'q8',progress_callback:e=>{if(e.status==='progress')send('Modelo • '+e.file+' • '+Math.round(e.progress)+'%')}})
  send('Analisando a voz neste dispositivo…')
  let result=await asr(data,{language,task:'transcribe',chunk_length_s:25,stride_length_s:4,return_timestamps:'word'})
  postMessage({words:result.chunks||[]})
