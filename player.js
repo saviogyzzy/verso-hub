@@ -27,7 +27,7 @@ function playItem(s,auto=false){
   if(auto){notify('Avanço pausado para preservar a letra em edição.');return}
   if(!confirm('Substituir a letra aberta pela faixa da fila?'))return
  }
- currentItem=s;editing=-1;currentSong=s.audio;$('lrc').value=s.lrc||'';setAudio(s.audio,s.artist||'Fila do Verso');editInfo(s);$('now').textContent=s.name;preview();drawQueue()
+ currentItem=s;editing=-1;currentSong=s.audio;$('lrc').value=s.lrc||'';setAudio(s.audio,s.artist||'Fila do Verso');editInfo(s);$('now').textContent=s.name;if(coverURL(s.art)){let im=new Image();im.alt='';im.referrerPolicy='no-referrer';im.src=s.art;$('thumb').replaceChildren(im)}preview();drawQueue()
  audio.play().catch(()=>notify('Não consegui tocar essa faixa. Confira o formato do áudio.'))
 }
 function stepQueue(d,auto=false){

@@ -24,3 +24,16 @@ main{padding-bottom:140px}.songRow .song{overflow:hidden}.songRow .song span{min
 @media(max-width:1050px){footer{padding:9px;gap:8px}#deviceLink{display:none}}
 @media(max-width:850px){footer{grid-template-columns:minmax(0,1fr) 44% auto}#vol,#mute{display:none}}
 @media(max-width:610px){footer{grid-template-columns:minmax(0,1fr) auto auto;padding:8px 10px 32px;gap:4px}.keys{gap:0}#thumb{height:37px;width:37px}.scrub{position:absolute;bottom:4px;left:12px;right:12px}#identity strong{font-size:12px}footer button{padding:6px;font-size:12px}#play{width:32px;height:32px}.songRow .hear:only-of-type{grid-column:1/-1}}
+
+.desktop aside{display:none!important}.desktop main{margin-left:0!important}.desktop .splash{display:none!important}
+.songRow a.pcSong{background:#173c2a;color:#71ffab;padding:11px 16px;white-space:nowrap;border-radius:22px;font-weight:700;font-size:13px}
+.songRow a.pcTitle{display:flex;text-align:left;font-size:15px;align-items:center;min-width:0;font-weight:bold}
+.songRow a.pcTitle:hover{background:#ffffff10;transform:scale(1.01)}
+#songs h3{font-size:16px;margin:22px 0 10px;color:#bae1ca}
+#catalogo .sectionhead{flex-wrap:wrap}#catalogo .sectionhead .row{flex-wrap:wrap}
+#playableFilter{color:var(--green);background:#183d2c}
+@media(max-width:650px){#catalogo .sectionhead button{max-width:none;padding:10px;font-size:13px}.songRow>a.pcTitle{grid-column:1/-1}.songRow>a.pcSong{grid-column:1/-1}}
+footer #transport .scrub{width:100%;overflow:visible}
+@media(max-width:610px){footer #transport .scrub{width:auto}}
+#catalogo .sectionhead .row{gap:8px}
+#songs .pcTitle{flex:1}
