@@ -162,4 +162,4 @@ function publish(){
  dialog('Publicar '+packName(),'O áudio, as letras, as capas e os estilos ficarão públicos. Publique apenas arquivos que você pode compartilhar. Ao publicar, você confirma ter essa autorização.',[artist,submit])
 }
 on('publish',publish);on('share',publish)
-if(db)db.auth.onAuthStateChange((_,s)=>{auth(s);setTimeout(()=>{securityState(s);if(typeof loadProfile==='function')loadProfile(s)},0)});refresh().catch(e=>notify(e.message))
+addEventListener("DOMContentLoaded",()=>{if(db)db.auth.onAuthStateChange((_,s)=>{auth(s);setTimeout(()=>{securityState(s);if(typeof loadProfile==='function')loadProfile(s)},0)});refresh().catch(e=>notify(e.message))},{once:true})
