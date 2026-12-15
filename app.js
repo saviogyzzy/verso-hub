@@ -24,15 +24,13 @@ function soundDemo(i){
  for(let j=0;j<len;j++){let t=j/rate,k=t*[3,4,2,5][i],u=k%1,f=220*2**(seq[Math.floor(k)%8]/12),a=Math.sin(6.283*f*t)*Math.exp(-4*u)*Math.min(u*30,1),b=Math.sin(6.283*110*t)*.22*Math.sin(Math.PI*u);v.setInt16(44+2*j,6000*(a+b)*Math.min(1,(12-t)*3),true)}
  return new File([buf],titles[i]+'.wav',{type:'audio/wav'})
 }
-function setAudio(file,by){if(typeof onFileSwitch==='function')onFileSwitch(file);audio.pause();if(source)URL.revokeObjectURL(source);source=URL.createObjectURL(file);audio.src=source;$('now').textContent=file.name.replace(/\.[^.]+$/,'');$('artist').textContent=by}
+function setAudio(file,by){closeRadio();if(typeof onFileSwitch==='function')onFileSwitch(file);audio.pause();if(source)URL.revokeObjectURL(source);source=URL.createObjectURL(file);audio.src=source;$('now').textContent=file.name.replace(/\.[^.]+$/,'');$('artist').textContent=by;repaint()}
 function demo(i,play=true){if($('lrc').value&&!confirm('Trocar o áudio da prévia? A letra em edição será limpa.'))return;clearSong();currentSong=null;editing=-1;$('lrc').value='';selected=(i+4)%4;setAudio(soundDemo(selected),genres[selected]+' • Verso');document.querySelectorAll('.card').forEach((el,j)=>el.classList.toggle('active',selected===j));if(play)audio.play().catch(()=>{})}
 titles.forEach((t,i)=>{let c=button('',()=>demo(i));c.className='card';c.innerHTML='<div class="art">'+t+'</div><strong>'+genres[i]+'</strong><span>▶ &nbsp; Prévia de 12 s</span>';c.style.setProperty('--bg',bg[i]);$('styles').append(c)})
 on('play',()=>{if(!audio.src)return location.hash='catalogo';return audio.paused?audio.play():audio.pause()});on('prev',()=>demo(selected-1));on('next',()=>demo(selected+1))
-audio.onplay=()=>$('play').textContent='Ⅱ';audio.onpause=()=>$('play').textContent='▶'
-$('position').oninput=()=>{if(audio.duration)audio.currentTime=audio.duration*$('position').value/100}
 function parse(t){let a=[];for(let l of t.split(/\r?\n/)){let m=l.match(/^\s*\[(\d+):(\d+(?:[.,]\d+)?)\](.*)$/);if(m)a.push([+m[1]*60+Number(m[2].replace(',','.')),m[3].trim()])}return a.sort((a,b)=>a[0]-b[0])}
 function stamp(t){let n=Math.round(Math.max(0,t)*100);return '['+String(Math.floor(n/6000)).padStart(2,'0')+':'+(n%6000/100).toFixed(2).padStart(5,'0')+']'}
-audio.ontimeupdate=()=>{$('position').value=100*audio.currentTime/audio.duration||0;$('time').textContent=stamp(audio.currentTime).slice(1,6);preview()};$('lrc').oninput=()=>preview()
+audio.ontimeupdate=()=>preview();$('lrc').oninput=()=>preview()
 function mark(d){let box=$('lrc'),a=box.selectionStart,i=box.value.lastIndexOf('\n',a-1)+1,j=box.value.indexOf('\n',i);if(j<0)j=box.value.length;let l=box.value.slice(i,j);box.setRangeText(stamp(d==null?audio.currentTime:(parse(l)[0]?.[0]??audio.currentTime)+d)+l.replace(/^\s*\[[^\]]+\]/,''),i,j,'end');let k=box.selectionEnd+(d==null?1:0);box.focus();box.setSelectionRange(k,k);preview()}
 on('mark',()=>mark());on('back',()=>mark(-.1));on('forward',()=>mark(.1))
 function download(file,name){let link=document.createElement('a');link.href=URL.createObjectURL(file);link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
