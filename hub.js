@@ -14,7 +14,7 @@ function filters(){
 }
 filters()
 
-const winHub=new URLSearchParams(location.search).get('studio')?.match(/^(250|260)$/)&&!!window.chrome?.webview
+const winHub=new URLSearchParams(location.search).get('studio')?.match(/^(250|260|261|262)$/)&&!!window.chrome?.webview
 if(winHub)document.documentElement.classList.add('desktop')
 const included=new Map([['linomc|faroeste','faroeste'],['turmadocarrossel|filhotedofilhote','filhote']])
 const personal=!!winHub&&location.search.includes('edition=personal')
@@ -275,7 +275,7 @@ function loadOfficial(s){
 
 
  $('availability').textContent='Verso Hub • '+(s.dl?'Download liberado pelo artista.':'Somente reprodução.')
- $('sources').replaceChildren(button('Ver fila',()=>location.hash='fila'))
+ $('sources').replaceChildren(button('Letra completa',()=>readSong()),button('Ver fila',()=>location.hash='fila'))
  if(s.dl)$('sources').append(button('↓ Baixar MP3',()=>saveMP3(s)))
 }
 const radio=$('radio')
@@ -359,7 +359,7 @@ function local(method,...args){
 }
 async function saved(){
  let packs=await local('getAll'),h=$('saved');h.textContent=packs.length?'':'Nenhum pack salvo neste navegador.'
- for(let p of packs)row(h,p.name+' • '+p.items.length+' faixas • '+(p.items.reduce((a,s)=>a+s.audio.size,0)/1048576).toFixed(1)+' MB',[button('Abrir',()=>{if(items.length&&!confirm('Substituir a montagem atual?'))return;items=p.items.slice();editing=-1;$('packname').value=p.name;render()}),button('Combinar',()=>{let merged=[...items];for(let s of p.items)if(!merged.some(x=>x.name===s.name&&x.audio.size===s.audio.size))merged.push(s);if(merged.length>100)throw Error('Máximo de 100 faixas.');items=merged;render()}),button('Excluir',async()=>{if(confirm('Excluir a coleção salva '+p.name+'?')){await local('delete',p.name);await saved()}})])
+ for(let p of packs)row(h,p.name+' • '+p.items.length+' faixas • '+(p.items.reduce((a,s)=>a+s.audio.size,0)/1048576).toFixed(1)+' MB',[button('Ver faixas',()=>inspectPack(p.name,p.items)),button('+ Playlist',()=>addList(p.items)),button('Abrir',()=>{if(items.length&&!confirm('Substituir a montagem atual?'))return;items=p.items.slice();editing=-1;$('packname').value=p.name;render()}),button('Combinar',()=>{let merged=[...items];for(let s of p.items)if(!merged.some(x=>x.name===s.name&&x.audio.size===s.audio.size))merged.push(s);if(merged.length>100)throw Error('Máximo de 100 faixas.');items=merged;render()}),button('Excluir',async()=>{if(confirm('Excluir a coleção salva '+p.name+'?')){await local('delete',p.name);await saved()}})])
 }
 on('keep',async()=>{if(!items.length)throw Error('Adicione faixas primeiro.');let name=packName();if(await local('get',name)&&!confirm('Atualizar o pack '+name+'?'))return;await local('put',{name,items});await saved();notify('Pack salvo neste dispositivo.')})
 on('newpack',()=>{if(items.length&&!confirm('Limpar a montagem? Guarde o pack antes para não perder alterações.'))return;items=[];editing=-1;$('packname').value='';render()})

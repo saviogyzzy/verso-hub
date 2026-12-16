@@ -7,6 +7,7 @@ function drawQueue(){
  if(!playQueue.length){h.textContent='Sua fila está vazia. Adicione áudios ou um pack.';return}
  playQueue.forEach((s,i)=>{
  let btns=[button(currentItem===s&&!audio.paused?'Pausar':'▶',()=>currentItem===s?(audio.paused?audio.play():audio.pause()):playItem(s))]
+ btns.push(...trackActions(s))
  function move(d){[playQueue[i],playQueue[i+d]]=[playQueue[i+d],playQueue[i]];drawQueue()}
  if(i>0)btns.push(button('↑',()=>move(-1)))
  if(i<playQueue.length-1)btns.push(button('↓',()=>move(1)))

@@ -1,7 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id),cfg=window.versoConfig,db=cfg.url&&cfg.key?supabase.createClient(cfg.url,cfg.key):null
 let session,ctx,notice,selected=0,items=[],feed=[],audio=$('listen'),source,worker,currentSong,editing=-1
-const panels=['inicio','ouvir','fila','dispositivos','catalogo','amigos','demos','comunidade','criar','packs','ajustes'],titles=['Aurora','Vértice','Cartas','Pulso'],genres=['Pop solar','Trap / Rap','Romântica','Eletrônica'],bg=['linear-gradient(115deg,#7d34eb,#fd6593)','linear-gradient(115deg,#922511,#fa7434)','linear-gradient(115deg,#125270,#4da5dc)','linear-gradient(115deg,#30421b,#8fba22)']
+const panels=['inicio','ouvir','fila','dispositivos','catalogo','amigos','demos','comunidade','criar','packs','playlists','letra','ajustes'],titles=['Aurora','Vértice','Cartas','Pulso'],genres=['Pop solar','Trap / Rap','Romântica','Eletrônica'],bg=['linear-gradient(115deg,#7d34eb,#fd6593)','linear-gradient(115deg,#922511,#fa7434)','linear-gradient(115deg,#125270,#4da5dc)','linear-gradient(115deg,#30421b,#8fba22)']
 function notify(t){clearTimeout(notice);$('toast').textContent=t;$('toast').hidden=false;notice=setTimeout(()=>$('toast').hidden=true,4600)}
 function on(id,fn){$(id).onclick=async()=>{try{await fn()}catch(e){notify(e.message)}}}
 function button(t,fn){let b=document.createElement('button');b.textContent=t;b.onclick=async()=>{try{await fn()}catch(e){notify(e.message)}};return b}
@@ -28,7 +28,16 @@ function setAudio(file,by){closeRadio();if(typeof onFileSwitch==='function')onFi
 function demo(i,play=true){if($('lrc').value&&!confirm('Trocar o áudio da prévia? A letra em edição será limpa.'))return;clearSong();currentSong=null;editing=-1;$('lrc').value='';selected=(i+4)%4;setAudio(soundDemo(selected),genres[selected]+' • Verso');document.querySelectorAll('.card').forEach((el,j)=>el.classList.toggle('active',selected===j));if(play)audio.play().catch(()=>{})}
 titles.forEach((t,i)=>{let c=button('',()=>demo(i));c.className='card';c.innerHTML='<div class="art">'+t+'</div><strong>'+genres[i]+'</strong><span>▶ &nbsp; Prévia de 12 s</span>';c.style.setProperty('--bg',bg[i]);$('styles').append(c)})
 on('play',()=>{if(!audio.src)return location.hash='catalogo';return audio.paused?audio.play():audio.pause()});on('prev',()=>demo(selected-1));on('next',()=>demo(selected+1))
-function parse(t){let a=[];for(let l of t.split(/\r?\n/)){let m=l.match(/^\s*\[(\d+):(\d+(?:[.,]\d+)?)\](.*)$/);if(m)a.push([+m[1]*60+Number(m[2].replace(',','.')),m[3].trim()])}return a.sort((a,b)=>a[0]-b[0])}
+function parse(t){
+ const cues=[]
+ for(const line of t.split(/\r?\n/)){
+  const head=line.match(/^\s*((?:\[\d+:\d+(?:[.,]\d+)?\]\s*)+)(.*)$/)
+  if(!head)continue
+  for(const m of head[1].matchAll(/\[(\d+):(\d+(?:[.,]\d+)?)\]/g))
+   cues.push([+m[1]*60+Number(m[2].replace(',','.')),head[2].trim()])
+ }
+ return cues.sort((a,b)=>a[0]-b[0])
+}
 function stamp(t){let n=Math.round(Math.max(0,t)*100);return '['+String(Math.floor(n/6000)).padStart(2,'0')+':'+(n%6000/100).toFixed(2).padStart(5,'0')+']'}
 audio.ontimeupdate=()=>preview();$('lrc').oninput=()=>preview()
 function mark(d){let box=$('lrc'),a=box.selectionStart,i=box.value.lastIndexOf('\n',a-1)+1,j=box.value.indexOf('\n',i);if(j<0)j=box.value.length;let l=box.value.slice(i,j);box.setRangeText(stamp(d==null?audio.currentTime:(parse(l)[0]?.[0]??audio.currentTime)+d)+l.replace(/^\s*\[[^\]]+\]/,''),i,j,'end');let k=box.selectionEnd+(d==null?1:0);box.focus();box.setSelectionRange(k,k);preview()}
@@ -63,7 +72,7 @@ on('generate',async()=>{
 })
 const enc=new TextEncoder(),dec=new TextDecoder(),base=n=>n.replace(/\.[^.]+$/,'')
 function row(host,title,buttons){const r=document.createElement('div'),t=document.createElement('strong');t.textContent=title;r.className='track';r.append(t,...buttons);host.append(r)}
-function render(){let h=$('tracks');h.textContent=items.length?items.length+' faixa(s)':'Seu pack está vazio.';items.forEach((s,i)=>row(h,s.name,[button('▶',()=>{if(worker)throw Error('Aguarde a IA.');currentSong=s.audio;editing=i;$('lrc').value=s.lrc;editInfo(s);setAudio(s.audio,'Meu pack');return audio.play()}),button('Editar',()=>{if(worker)throw Error('Aguarde a IA.');editing=i;currentSong=s.audio;setAudio(currentSong,'Seu pack');$('lrc').value=s.lrc;editInfo(s);location.hash='criar'}),button('↑',()=>{if(i>0){[items[i-1],items[i]]=[items[i],items[i-1]];editing=-1;render()}}),button('Remover',()=>{items.splice(i,1);editing=-1;render()})]))}
+function render(){let h=$('tracks');h.textContent=items.length?items.length+' faixa(s)':'Seu pack está vazio.';items.forEach((s,i)=>row(h,s.name,[...trackActions(s),button('▶',()=>{if(worker)throw Error('Aguarde a IA.');currentSong=s.audio;editing=i;$('lrc').value=s.lrc;editInfo(s);setAudio(s.audio,'Meu pack');return audio.play()}),button('Editar',()=>{if(worker)throw Error('Aguarde a IA.');editing=i;currentSong=s.audio;setAudio(currentSong,'Seu pack');$('lrc').value=s.lrc;editInfo(s);location.hash='criar'}),button('↑',()=>{if(i>0){[items[i-1],items[i]]=[items[i],items[i-1]];editing=-1;render()}}),button('Remover',()=>{items.splice(i,1);editing=-1;render()})]))}
 render()
 on('add',()=>{if(!currentSong)throw Error('Escolha um áudio.');if(editing<0&&items.length>=100)throw Error('Máximo de 100 faixas.');let s={cover:items[editing]?.cover,audio:currentSong,name:$('songTitle').value.trim()||base(currentSong.name),artist:$('singer').value.trim(),lrc:$('lrc').value,look:getLook()};if(editing>=0)items[editing]=s;else items.push(s);editing=-1;render();location.hash='packs'})
 async function readPairs(files){
@@ -99,10 +108,10 @@ async function unzipSongs(f,publicPack=false){
 input('loadpack',async([f])=>{
  await append(await unzipSongs(f));$('packname').value=base(f.name)
 })
-async function make(){
- if(!items.length||items.length>100)throw Error('Use de 1 a 100 músicas.')
+async function make(tracks=items){
+ if(!tracks.length||tracks.length>100)throw Error('Use de 1 a 100 músicas.')
  let files={},sum=0
- for(let [i,s] of items.entries()){
+ for(let [i,s] of tracks.entries()){
  let k=String(i+1).padStart(2,'0')+' - '+s.name.slice(0,64).replace(/[^\p{L}\p{N} _()-]/gu,'_')
  if((sum+=s.audio.size)>110*1048576)throw Error('Divida o pack em partes menores.')
  files[k+'.'+s.audio.name.split('.').pop().toLowerCase()]=new Uint8Array(await s.audio.arrayBuffer());if(s.lrc?.trim())files[k+'.lrc']=enc.encode(s.lrc)
@@ -136,7 +145,13 @@ function drawFeed(){
    location.hash='fila';playItem(playQueue[idx])
   }finally{listenPack.disabled=false;listenPack.textContent='▶ Ouvir pack'}
  })
- buttons.unshift(listenPack)
+ buttons.unshift(listenPack,button('Ver faixas',async()=>{
+ const {data,error}=await db.storage.from('verso-packs').download(r.object_name)
+ if(error||!data||data.size>52428800)throw Error('Não foi possível abrir este pack.')
+ const songs=await readPairs(await unzipSongs(data,true))
+ for(const s of songs)s.artist=r.artist
+ inspectPack(r.title,songs)
+ }))
  if(session?.user.id===r.owner)buttons.push(button('Excluir',async()=>{if(!confirm('Excluir este pack público?'))return;let x=await db.from('packs').delete().eq('id',r.id);if(x.error)throw x.error;const y=await db.storage.from('verso-packs').remove([r.object_name]);await refresh();if(y.error)throw y.error}))
  row(h,r.title+' • '+r.artist+' • '+r.tracks+' faixa(s)',buttons)
  }

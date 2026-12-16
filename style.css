@@ -52,3 +52,20 @@ footer #transport .scrub{width:100%;overflow:visible}
 .orbiter{position:absolute;pointer-events:none;translate:-50% -50%;font:26px "Segoe UI Emoji",sans-serif;filter:drop-shadow(0 0 7px #52d9ff8c)}
 #offlineBox{margin-bottom:14px}#offlineBox .row{flex-wrap:wrap}
 @media(max-width:720px){.winBox span{display:none}#barLoop{font-size:18px}#identity #thumb{display:none}.winDL{font-size:12px;padding:9px}.keys button{padding:4px}}
+
+#listMenu button[aria-pressed=true],#allToList,#follow{background:var(--green);color:#082216}
+#listMenu button{overflow-wrap:anywhere}
+#readNow{font-size:13px;color:#ceffdf}
+.readCard{background:radial-gradient(ellipse at 10% 0%,#275a50,transparent 70%),linear-gradient(155deg,#143635,#10161d);border-radius:22px;padding:clamp(14px,3vw,42px);overflow:hidden}
+.readCard h2{margin:8px 0 12px;overflow-wrap:anywhere;font-size:clamp(20px,2.4vw,34px)}
+.readCard .row{margin:0;min-height:0}
+.readCard small{color:#bcf8d6;letter-spacing:2px}
+#verses{height:clamp(210px,calc(100dvh - 395px),800px);position:relative;overflow:auto;padding:20px 2% 0;scrollbar-color:#ffffff42 transparent;overscroll-behavior:contain}
+#verses:after{content:'';display:block;height:45%}
+#verses button{background:none;display:block;text-align:left;color:#a0b8b6;font:800 clamp(22px,3vw,44px)/1.24 "Segoe UI",sans-serif;padding:9px 0;letter-spacing:-.035em;white-space:pre-line;overflow-wrap:anywhere;transform-origin:left center;transition:color .25s,transform .32s,text-shadow .25s}
+#verses button[hidden]{display:none}
+#verses button:hover{color:#ceffe8;transform:none}
+#verses button[aria-current=true]{color:white;text-shadow:0 0 26px #aeffdc40;transform:scale(1.018)}
+@media(prefers-reduced-motion:reduce){#verses button{transition:none!important;transform:none!important}}
+@media(max-width:650px){#readNow{font-size:11px}.readCard small{display:none}#verses{height:calc(100dvh - 370px);min-height:210px}}
+#verses{mask-image:linear-gradient(transparent,#000 6%,#000 89%,transparent)}
