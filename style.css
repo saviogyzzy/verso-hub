@@ -37,3 +37,18 @@ footer #transport .scrub{width:100%;overflow:visible}
 @media(max-width:610px){footer #transport .scrub{width:auto}}
 #catalogo .sectionhead .row{gap:8px}
 #songs .pcTitle{flex:1}
+.winBox{margin-top:17px;display:flex;align-items:center;gap:11px;flex-wrap:wrap}.winBox span{color:#ceeadb;font-size:12px}
+.winDL{display:inline-flex;align-items:center;gap:9px;color:#fff;font-weight:700;padding:10px 16px;border:1px solid #b1f3ca59;border-radius:24px;background:#0c261fe0;transition:.18s}
+.winDL:hover{background:#174c34;transform:translateY(-2px)}.desktop .winBox{display:none}
+#barLoop.enabled{color:#39eb8a;background:#193a2c}#barLoop{font-size:21px}
+#chatBox{border-top:1px solid #ffffff26;margin-top:15px;padding-top:8px}
+#messages{max-height:260px;overflow:auto;overflow-wrap:anywhere;margin:12px 0}
+#messages div{background:#ffffff08;border-radius:12px;padding:10px 13px;margin-bottom:6px}
+#messages small{display:block;color:var(--green);margin-bottom:4px}#messages span{font-weight:700}
+#chatText{flex:1}#express .row{margin:12px 0;gap:16px}#express small{color:#b6c8bd}
+#express input[type=color],#chatBox input[type=color]{height:32px;width:44px;padding:3px;vertical-align:middle;cursor:pointer}
+#mIcons{width:132px}#express h3{margin:0}#express .row,#messageForm{flex-wrap:wrap}
+.stage{position:relative;overflow:hidden;min-height:160px;display:grid;place-items:center}
+.orbiter{position:absolute;pointer-events:none;translate:-50% -50%;font:26px "Segoe UI Emoji",sans-serif;filter:drop-shadow(0 0 7px #52d9ff8c)}
+#offlineBox{margin-bottom:14px}#offlineBox .row{flex-wrap:wrap}
+@media(max-width:720px){.winBox span{display:none}#barLoop{font-size:18px}#identity #thumb{display:none}.winDL{font-size:12px;padding:9px}.keys button{padding:4px}}

@@ -14,10 +14,15 @@ function filters(){
 }
 filters()
 
-const winHub=new URLSearchParams(location.search).get('studio')==='250'&&!!window.chrome?.webview
+const winHub=new URLSearchParams(location.search).get('studio')?.match(/^(250|260)$/)&&!!window.chrome?.webview
 if(winHub)document.documentElement.classList.add('desktop')
 const included=new Map([['linomc|faroeste','faroeste'],['turmadocarrossel|filhotedofilhote','filhote']])
-const installed=s=>winHub&&included.get(songKey(s))
+const personal=!!winHub&&location.search.includes('edition=personal')
+if(personal){
+ seeds.unshift({title:'O Treco',artist:'Verso',duration:266},{title:'Subzero',artist:'Verso',duration:155})
+ included.set('verso|otreco','otreco');included.set('verso|subzero','subzero')
+}
+const installed=s=>winHub&&(personal||location.search.includes('studio=250'))&&included.get(songKey(s))
 let archive=seeds.slice(),onlyPlayable=false
 const localRecordings=new Map()
 function artistQuery(q){return q.replace(/\s+(?:vídeo oficial|clipe oficial|official video|official music video|lyrics|letra|áudio oficial|official audio)$/i,'').replace(/\blino\s*mc\b/ig,'LinoMC').replace(/\s*[-–—|]+\s*/g,' ').replace(/\s+/g,' ').trim()}
@@ -338,11 +343,11 @@ function account(){
 }
  let username=name.value.trim();if(!/^[a-zA-Z0-9_]{3,28}$/.test(username))throw Error('Confira o nome de usuário.')
  let r=await db.auth.signUp({...creds,options:{data:{username}}});if(r.data?.session)notify('Conta criada. Você já pode publicar.');if(!r.error&&!r.data.session&&$('commands').contains(password)){password.value='';emailCode(creds.email);return};return r
- }),button(create?'Já tenho conta':'Criar conta',()=>view(!create)),...(cfg.google?[button('Google',()=>{$('modal').close();login()})]:[]),out])
+ }),button('Criar perfil sem e-mail',localProfileDialog),button(create?'Já tenho conta':'Criar conta',()=>view(!create)),...(cfg.google?[button('Google',()=>{$('modal').close();login()})]:[]),out])
  }
  view(false)
 }
-on('login',()=>session?location.hash='ajustes':account())
+on('login',()=>session||localStorage.versoNickname?location.hash='ajustes':account())
 function local(method,...args){
  return new Promise((resolve,reject)=>{
  let open=indexedDB.open('verso-library',1)
@@ -360,11 +365,11 @@ on('keep',async()=>{if(!items.length)throw Error('Adicione faixas primeiro.');le
 on('newpack',()=>{if(items.length&&!confirm('Limpar a montagem? Guarde o pack antes para não perder alterações.'))return;items=[];editing=-1;$('packname').value='';render()})
 saved().catch(()=>{$('saved').textContent='Armazenamento local indisponível. Use o ZIP.'})
 catalog();fetchSongs().catch(e=>notify(e.message))
-let party,mediaSource,bus,tick,guest,guests=new Set(),invited=new URLSearchParams(location.search).get('sala')
+let chatPeer=null,hosting=false;let party,mediaSource,bus,tick,guest,guests=new Set(),invited=new URLSearchParams(location.search).get('sala')
 if(!/^[a-f0-9-]{36}$/.test(invited))invited=null
 function stateRoom(t){$('room').textContent=t}
 function resetRoom(message='Sala encerrada.'){
- let old=party;party=null;clearInterval(tick);guests.clear();old?.destroy();guest?.pause();guest=null;$('stream').replaceChildren();$('live').textContent='♪'
+ chatPeer=null;hosting=false;$('messages').replaceChildren();let old=party;party=null;clearInterval(tick);guests.clear();old?.destroy();guest?.pause();guest=null;$('stream').replaceChildren();$('live').textContent='♪'
  $('invite').hidden=$('copy').hidden=$('leave').hidden=true;$('host').hidden=false;$('join').hidden=!invited;stateRoom(message)
 }
 function startRoom(host){
@@ -376,7 +381,7 @@ function startRoom(host){
  if(!mediaSource){mediaSource=ctx.createMediaElementSource(audio);bus=ctx.createMediaStreamDestination();mediaSource.connect(bus);mediaSource.connect(ctx.destination)}
  audio.play().catch(()=>notify('Use o botão de reprodução.'))
  }else audio.pause()
- let id=crypto.randomUUID(),p=party=new Peer(id,{secure:true,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}})
+ hosting=host;let id=crypto.randomUUID(),p=party=new Peer(id,{secure:true,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}})
  $('host').hidden=$('join').hidden=true;$('leave').hidden=false;stateRoom('Conectando…')
  let fail=()=>{if(party===p)resetRoom('Não foi possível conectar. Confira a rede e o convite.')}
  let timer=setTimeout(fail,24000);p.on('error',e=>{if(!host||!p.open)fail();else stateRoom('Um participante não conseguiu se conectar.')})
@@ -385,13 +390,13 @@ function startRoom(host){
  clearTimeout(timer);$('invite').value=location.origin+location.pathname+'?sala='+id+'#amigos';$('invite').hidden=$('copy').hidden=false
  tick=setInterval(()=>{let line=$('caption').textContent.slice(0,400);$('live').textContent=line;stateRoom('Transmitindo • '+guests.size+' ouvindo • '+$('now').textContent);for(let c of guests)if(c.open)c.send({line,title:$('now').textContent})},250)
  }else{
- let c=p.connect(invited,{reliable:true});c.on('close',()=>{if(party===p)resetRoom()});c.on('error',fail)
- c.on('data',d=>{if(typeof d?.line==='string'&&typeof d.title==='string'){$('live').textContent=d.line.slice(0,400);stateRoom('Ao vivo • '+d.title.slice(0,120))}})
+ let c=chatPeer=p.connect(invited,{reliable:true});c.on('close',()=>{if(party===p)resetRoom()});c.on('error',fail)
+ c.on('data',d=>{if(party!==p)return;if(d?.type==='chat')return receiveChat(c,d,false);if(typeof d?.line==='string'&&typeof d.title==='string'){$('live').textContent=d.line.slice(0,400);stateRoom('Ao vivo • '+d.title.slice(0,120))}})
  }
  })
  p.on('connection',c=>{
  if(!host||guests.size>=6)return c.close()
- c.on('open',()=>{if(guests.size>=6)return c.close();guests.add(c);let call=p.call(c.peer,bus.stream);c.on('close',()=>{guests.delete(c);call?.close()})})
+ c.on('open',()=>{if(guests.size>=6)return c.close();guests.add(c);c.on('data',d=>{if(party===p&&guests.has(c)&&d?.type==='chat')receiveChat(c,d,true)});let call=p.call(c.peer,bus.stream);c.on('close',()=>{guests.delete(c);call?.close()})})
  })
  p.on('call',call=>{
  if(host||call.peer!==invited)return call.close()
@@ -411,7 +416,7 @@ function authError(e){
 }
 function accountRoute(){
  if(location.hash!=='#conta'){loginShown=false;return}
- if(!loginShown&&!session&&!$('modal').open){loginShown=true;account()}
+ if(!loginShown&&!session&&!localStorage.versoNickname&&!$('modal').open){loginShown=true;account()}
 }
 addEventListener('hashchange',accountRoute)
 async function securityState(s){

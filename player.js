@@ -40,7 +40,7 @@ function stepQueue(d,auto=false){
 for(let id of ['qPick','quickAudio'])input(id,files=>{let n=playQueue.length;enqueue(files.map(audio=>({name:base(audio.name),audio,lrc:''})));if(id==='quickAudio'||outputTrack().paused){location.hash='fila';playItem(playQueue[n])}})
 on('qPack',()=>enqueue(items))
 on('qCurrent',()=>{if(!currentSong)throw Error('Abra um áudio primeiro.');enqueue([{audio:currentSong,name:info().title||base(currentSong.name),artist:info().artist,lrc:$('lrc').value,look:getLook()}])})
-on('qLoop',()=>{loopMode=(loopMode+1)%3;$('qLoop').textContent=['Repetição desligada','Repetir música','Repetir fila'][loopMode]})
+on('qLoop',()=>{loopMode=(loopMode+1)%3;if(loopMode===2)$('qAuto').checked=true;syncLoop();$('qLoop').textContent=['Repetição desligada','Repetir música','Repetir fila'][loopMode]})
 on('qShuffle',()=>{let start=playQueue.indexOf(currentItem)+1;for(let i=playQueue.length-1;i>start;i--){let j=start+Math.floor(Math.random()*(i-start+1));[playQueue[j],playQueue[i]]=[playQueue[i],playQueue[j]]}drawQueue()})
 on('qClean',()=>{if(!confirm('Esvaziar a fila desta sessão?'))return;playQueue.length=0;currentItem=null;drawQueue()})
 on('prev',()=>stepQueue(-1));on('next',()=>stepQueue(1))
@@ -136,7 +136,7 @@ function playbackTick(){
  let a=outputTrack(),p=a.duration?100*a.currentTime/a.duration:0
  $('position').value=p*10;$('position').style.setProperty('--pos',p+'%')
  $('time').textContent=clock(a.currentTime);$('total').textContent=clock(a.duration|| (streaming?publicSong.duration:0))
- $('play').textContent=a.paused?'▶':'Ⅱ';$('play').title=a.paused?'Tocar':'Pausar'
+ $('play').textContent=a.paused?'▶':'Ⅱ';$('queuePlay').textContent=a.paused?'▶ Tocar':'Ⅱ Pausar';$('play').title=a.paused?'Tocar':'Pausar'
 }
 function repaint(){
  let t=$('thumb');t.textContent='♫'
