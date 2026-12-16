@@ -80,7 +80,7 @@ async function showLists(){
   await showLists()
  })]))
 }
-const canSendPC=winHub&&location.search.includes('studio=262')
+const canSendPC=winHub&&/studio=(262|270)/.test(location.search)
 async function sendPC(tracks){download(await make(tracks),'VersoParaPC-'+Date.now()+'.zip')}
 $('toPC').hidden=!canSendPC
 on('toPC',()=>sendPC(items))

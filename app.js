@@ -44,10 +44,10 @@ function mark(d){let box=$('lrc'),a=box.selectionStart,i=box.value.lastIndexOf('
 on('mark',()=>mark());on('back',()=>mark(-.1));on('forward',()=>mark(.1))
 function download(file,name){let link=document.createElement('a');link.href=URL.createObjectURL(file);link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
 function input(id,fn){$(id).onchange=async e=>{let files=Array.from(e.target.files);e.target.value='';try{if(files.length)await fn(files)}catch(err){notify(err.message)}}}
-input('audiofile',([f])=>{if(worker)throw Error('Cancele a geração atual.');if(currentSong&&$('lrc').value&&!confirm('Trocar a gravação e manter a letra atual?'))return;editing=-1;if(currentSong&&!$('lrc').value)clearSong();if(!$('songTitle').value)$('songTitle').value=base(f.name);currentSong=f;setAudio(f,'Seu áudio');$('status').textContent=f.name})
-input('loadlrc',async([f])=>{$('lrc').value=await f.text();preview()})
+input('audiofile',([f])=>{if(worker)throw Error('Cancele a geração atual.');if(currentSong&&$('lrc').value&&!confirm('Trocar de música e limpar o editor? Confira se o projeto foi salvo.'))return;editing=-1;if(currentSong){clearSong();$('lrc').value=''};if(!$('songTitle').value)$('songTitle').value=base(f.name);currentSong=f;setAudio(f,'Seu áudio');$('status').textContent=f.name;saveDraft()})
+input('loadlrc',async([f])=>{$('lrc').value=await f.text();preview();saveDraft()})
 on('save',()=>download(new Blob([$('lrc').value]),(currentSong?.name.replace(/\.[^.]+$/,'')||'Verso')+'.lrc'))
-function stop(){worker?.terminate();worker=null;$('generate').disabled=false;$('abort').hidden=true}
+let voiceTimer;function stop(){clearTimeout(voiceTimer);worker?.terminate();worker=null;$('generate').disabled=false;$('abort').hidden=true}
 on('abort',()=>{stop();$('status').textContent='Geração cancelada.'})
 on('generate',async()=>{
  if(!currentSong)throw Error('Escolha uma música primeiro.')
@@ -60,12 +60,13 @@ on('generate',async()=>{
  if(a.duration>900.05)throw Error('O limite é 15 minutos.')
  if(currentSong!==song)return
  let data=new Float32Array(a.length);for(let ch=0;ch<a.numberOfChannels;ch++){let s=a.getChannelData(ch);for(let i=0;i<data.length;i++)data[i]+=s[i]/a.numberOfChannels}
- worker=new Worker('worker.js',{type:'module'});$('generate').disabled=true;$('abort').hidden=false
- worker.onmessage=e=>{let r=e.data;if(r.status){$('status').textContent=r.status;return}stop();if(r.error){$('status').textContent=r.error;return}
+ worker=new Worker('worker.js?v=270',{type:'module'});$('generate').disabled=true;$('abort').hidden=false
+ const watchdog=()=>{clearTimeout(voiceTimer);voiceTimer=setTimeout(()=>{stop();$('status').textContent='Sem resposta por 5 minutos. Tente novamente com o modelo leve.'},300000)};watchdog()
+ worker.onmessage=e=>{let r=e.data;if(r.status){watchdog();$('status').textContent=r.status;return}stop();if(r.error){$('status').textContent=r.error;return}
  if(currentSong!==song)return
  let lines=[],group=[];function flush(){if(group.length){lines.push(stamp(group[0].timestamp[0])+group.map(w=>w.text.trim()).join(' '));group=[]}}
  for(let word of r.words){if(word.timestamp[0]==null)continue;let prev=group.at(-1);if(prev&&(group.length>=4||word.timestamp[0]-prev.timestamp[1]>.45))flush();group.push(word);if(/[.!?]$/.test(word.text))flush()}flush()
- if(lines.length){$('lrc').value=lines.join('\n');preview();offerPublication()}$('status').textContent=lines.length?'Letra pronta. Ouça e ajuste os tempos antes de publicar.':'Não detectei voz. Tente outra gravação.'}
+ if(lines.length){clipStore.delete(song);$('lrc').value=lines.join('\n');preview();saveDraft();offerPublication()}$('status').textContent=lines.length?'Letra pronta. Ouça e ajuste os tempos antes de publicar.':'Não detectei voz. Tente outra gravação.'}
  worker.onerror=()=>{stop();$('status').textContent='Falha ao iniciar a IA. Confira a conexão e tente o modelo leve.'}
  worker.postMessage({data,language:$('language').value,model:$('model').value},[data.buffer])
  }catch(e){stop();$('status').textContent=e.message}
@@ -74,7 +75,7 @@ const enc=new TextEncoder(),dec=new TextDecoder(),base=n=>n.replace(/\.[^.]+$/,'
 function row(host,title,buttons){const r=document.createElement('div'),t=document.createElement('strong');t.textContent=title;r.className='track';r.append(t,...buttons);host.append(r)}
 function render(){let h=$('tracks');h.textContent=items.length?items.length+' faixa(s)':'Seu pack está vazio.';items.forEach((s,i)=>row(h,s.name,[...trackActions(s),button('▶',()=>{if(worker)throw Error('Aguarde a IA.');currentSong=s.audio;editing=i;$('lrc').value=s.lrc;editInfo(s);setAudio(s.audio,'Meu pack');return audio.play()}),button('Editar',()=>{if(worker)throw Error('Aguarde a IA.');editing=i;currentSong=s.audio;setAudio(currentSong,'Seu pack');$('lrc').value=s.lrc;editInfo(s);location.hash='criar'}),button('↑',()=>{if(i>0){[items[i-1],items[i]]=[items[i],items[i-1]];editing=-1;render()}}),button('Remover',()=>{items.splice(i,1);editing=-1;render()})]))}
 render()
-on('add',()=>{if(!currentSong)throw Error('Escolha um áudio.');if(editing<0&&items.length>=100)throw Error('Máximo de 100 faixas.');let s={cover:items[editing]?.cover,audio:currentSong,name:$('songTitle').value.trim()||base(currentSong.name),artist:$('singer').value.trim(),lrc:$('lrc').value,look:getLook()};if(editing>=0)items[editing]=s;else items.push(s);editing=-1;render();location.hash='packs'})
+on('add',()=>{if(!currentSong)throw Error('Escolha um áudio.');if(editing<0&&items.length>=100)throw Error('Máximo de 100 faixas.');let s={meta:clipFile(),cover:items[editing]?.cover,audio:currentSong,name:$('songTitle').value.trim()||base(currentSong.name),artist:$('singer').value.trim(),lrc:$('lrc').value,look:getLook()};if(editing>=0)items[editing]=s;else items.push(s);editing=-1;render();location.hash='packs'})
 async function readPairs(files){
  const added=[],map=new Map(files.map(f=>[f.name.toLowerCase(),f]))
  for(const f of files){if(!/\.(mp3|wav|m4a)$/i.test(f.name))continue

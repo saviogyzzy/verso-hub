@@ -14,7 +14,7 @@ function filters(){
 }
 filters()
 
-const winHub=new URLSearchParams(location.search).get('studio')?.match(/^(250|260|261|262)$/)&&!!window.chrome?.webview
+const winHub=new URLSearchParams(location.search).get('studio')?.match(/^(250|260|261|262|270)$/)&&!!window.chrome?.webview
 if(winHub)document.documentElement.classList.add('desktop')
 const included=new Map([['linomc|faroeste','faroeste'],['turmadocarrossel|filhotedofilhote','filhote']])
 const personal=!!winHub&&location.search.includes('edition=personal')
@@ -132,7 +132,7 @@ fetch('https://api.audius.co/v1/tracks/trending?time=week&limit=50&app_name=Vers
  collection=directSongs;filters();catalog()
 }).catch(()=>{})
 function clearSong(){editorSong=null;$('goListen').hidden=true;request++;$('songTitle').value=$('singer').value=$('matched').textContent=''}
-function editInfo(s){clearSong();$('songTitle').value=s.name;$('singer').value=s.artist||'';applyLook(s.look&&presets[s.look.style]?s.look:presets[0])}
+function editInfo(s){restoreClips(s);clearSong();$('songTitle').value=s.name;$('singer').value=s.artist||'';applyLook(s.look&&presets[s.look.style]?s.look:presets[0])}
 function info(){return {title:$('songTitle').value.trim(),artist:$('singer').value.trim()}}
 async function choose(s){
  if(worker)throw Error('Aguarde a geração atual.')
