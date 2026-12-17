@@ -14,7 +14,7 @@ function filters(){
 }
 filters()
 
-const winHub=new URLSearchParams(location.search).get('studio')?.match(/^(250|260|261|262|270)$/)&&!!window.chrome?.webview
+const winHub=new URLSearchParams(location.search).get('studio')?.match(/^(250|260|261|262|270|300)$/)&&!!window.chrome?.webview
 if(winHub)document.documentElement.classList.add('desktop')
 const included=new Map([['linomc|faroeste','faroeste'],['turmadocarrossel|filhotedofilhote','filhote']])
 const personal=!!winHub&&location.search.includes('edition=personal')

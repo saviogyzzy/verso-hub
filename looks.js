@@ -19,7 +19,7 @@ function motionFrame(el,str,p,hit){
  el.style.translate=calm?'0 '+(u*18-8)+'px':'0px'
  el.style.filter=calm?'opacity('+Math.min(1,.16+u*4,.16+(1-u)*4)+')':''
  if(cry)el.style.color=hueStep(x.from,x.to,u)
- if(moving&&typeof paintClip==='function')paintClip(el,u)
+ if(typeof paintClip==='function')paintClip(el,u,moving)
  let stage=el.parentElement,icons=moving&&x.orbit?x.icons.trim().split(/\s+/).filter(Boolean).slice(0,5):[],key=JSON.stringify(icons)
  if(stage.dataset.orbits!==key){
   stage.dataset.orbits=key;stage.querySelectorAll('.orbiter').forEach(e=>e.remove())

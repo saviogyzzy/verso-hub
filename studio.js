@@ -8,7 +8,7 @@ function clipFile(){
 }
 function restoreClips(s){
  if(!s.audio||!s.meta||s.meta.size>2097152||clipStore.has(s.audio))return
- s.meta.text().then(t=>{const m=JSON.parse(t);if(m&&typeof m==='object'&&!clipStore.has(s.audio))clipStore.set(s.audio,m)}).catch(()=>notify('Efeitos do pack indisponíveis.'))
+ s.meta.text().then(t=>{const m=JSON.parse(t);if(m&&typeof m==='object'&&!clipStore.has(s.audio)){clipStore.set(s.audio,m);if(s.audio===currentSong)preview()}}).catch(()=>notify('Efeitos do pack indisponíveis.'))
 }
 function rebuildClips(){
  let value=$('lrc').value
@@ -18,11 +18,23 @@ function rebuildClips(){
  const labels=clipGrid.filter(x=>x[1]).map(([t,v])=>clock(t)+'  '+v.slice(0,32))
  for(const id of ['clipFirst','clipLast'])$(id).replaceChildren(...labels.map((v,i)=>new Option(v,i)))
 }
-function paintClip(el,u){
+function paintClip(el,u,moving){
+ if(el.id!=='caption')return
+ const canvas=$('orlaStage')
+ if(!canvas.hidden&&(!moving||!currentSong||!clipData().effects)){canvas.hidden=true;el.hidden=false}
+ if(!moving)return
  if(!currentSong||!clipData().effects||el.id!=='caption')return
  rebuildClips()
  const index=clipGrid.findLastIndex(x=>x[0]<=audio.currentTime),fx=clipData().effects[activeFx[index]]
- if(fx==='swing')el.style.translate=(Math.sin(u*2*Math.PI)*42)+'px '+(8*(1-Math.cos(u*4*Math.PI)))+'px'
+ if(['drive','ink','sunset','cash','siren'].includes(fx)){
+  canvas.hidden=false;el.hidden=true
+  const c=canvas.getContext('2d')
+  c.clearRect(0,0,1280,720)
+  orla(c,fx,el.textContent,u,audio.currentTime,index,true)
+  return
+ }
+ if(!canvas.hidden){canvas.hidden=true;el.hidden=false}
+ if(fx==="swing")el.style.translate=(Math.sin(u*2*Math.PI)*42)+'px '+(8*(1-Math.cos(u*4*Math.PI)))+'px'
  if(fx==='release'){el.style.translate='0 '+(-48*u*u)+'px';el.style.scale=1+.2*u}
  if(fx==='pulse')el.style.scale=1+.08*Math.sin(u*5*Math.PI)
  if(fx==='float')el.style.translate='0 '+(16*Math.cos(Math.PI*u))+'px'
@@ -43,6 +55,7 @@ on('clipSet',async()=>{
  const m=clipData(),effects=Array.isArray(m.effects)?m.effects.slice():[]
  for(let i=a;i<=b;i++)effects[i]=$('clipEffect').value
  clipStore.set(currentSong,{...m,effects})
+ if(editing>=0&&items[editing]?.audio===currentSong)items[editing].meta=clipFile()
  audio.currentTime=clipGrid[activeFx.indexOf(a)][0]+.01
  preview();saveDraft();await audio.play()
 })
@@ -99,3 +112,17 @@ on('studioStyles',()=>{shelf(shelfMode==='styles'?'':'styles');refreshStyles()})
 on('studioSave',saveDraft)
 let pendingSave
 $('lrc').addEventListener('input',()=>{const f=currentSong;clearTimeout(pendingSave);pendingSave=setTimeout(()=>{if(f&&currentSong===f)saveDraft()},500)})
+
+on('tourOrla',()=>{
+ const demo=document.createElement('canvas');demo.width=1280;demo.height=720;demo.style.width='100%'
+ const ctx=demo.getContext('2d'),start=performance.now()
+ const scenes=[['drive','Pé na estrada'],['ink','Tinta fresca'],['sunset','Fim de tarde'],['cash','Chuva de notas'],['siren','Alta velocidade']]
+ dialog('Orla Neon','Escolha uma dessas cenas em Animar trecho.',[demo,button('Escolher trecho',()=>{$('modal').close();const d=$('clipFirst').closest('details');d.open=true;d.scrollIntoView({block:'center'})})])
+ function loop(now){
+  if(!$('modal').open||!demo.isConnected)return
+  const t=(now-start)/2100,i=Math.floor(t)%scenes.length
+  orla(ctx,...scenes[i],t%1,t*2,i,true)
+  requestAnimationFrame(loop)
+ }
+ requestAnimationFrame(loop)
+})
