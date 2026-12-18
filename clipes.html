@@ -1,0 +1,109 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Clipes • Verso</title>
+<style>
+*{box-sizing:border-box}body{color-scheme:dark;background:radial-gradient(ellipse at 25% -20%,#154630,transparent 52%),#090c0b;color:#f5faf8;font:15px/1.5 system-ui;margin:auto;padding:24px 4%;max-width:1550px}header,.row,form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:28px}strong{font-size:23px;letter-spacing:-1px}small,b{color:#55ee9a}small{letter-spacing:.14em;font-weight:750}a,button,label.file{cursor:pointer;text-decoration:none;border:0;font:inherit;font-weight:650;color:white;background:#25312c;border-radius:24px;padding:10px 16px;transition:.2s}button:hover,a:hover,label.file:hover{background:#374e43;transform:translateY(-2px)}.on,.on:hover{color:#04170e;background:#55ef98}input,select,textarea{color:white;font:inherit;background:#0c110f;border:1px solid #39453f;padding:12px;border-radius:12px;max-width:100%}input[type=text]{flex:1;min-width:180px}input:focus,textarea:focus{outline:2px solid #65f9ad}main{display:grid;grid-template-columns:1.32fr 1fr;gap:20px;margin:20px 0}article{min-width:0;background:#141a17;border-radius:22px;padding:20px}#frame{width:100%;min-width:0;max-width:100%;background:repeating-radial-gradient(ellipse at 50% 145%,transparent 0 18px,#67ffb921 19px 20px),linear-gradient(145deg,#0b3025,#111b21);aspect-ratio:16/9;min-height:205px;border-radius:12px;display:grid;place-items:center;overflow:hidden}iframe{border:0;width:100%;height:100%;min-height:205px}#stage{height:310px;overflow:auto;mask-image:linear-gradient(transparent,#000 13% 87%,transparent);padding:110px 6px;scrollbar-width:thin}#stage button{display:block;text-align:left;background:none;color:#8a9991;font-size:clamp(18px,2vw,32px);font-weight:800;line-height:1.2;border-radius:0;padding:9px}#stage .active{color:var(--accent,#5ff9a4);animation:rise .32s both}#stage.serif button{font-family:Georgia;font-style:italic}#stage.neon .active{text-shadow:0 0 18px currentColor}#stage.bold button{text-transform:uppercase;font-weight:950;letter-spacing:-.04em}#stage.calm .active{animation:rise 1.1s both;font-weight:500}@keyframes rise{from{opacity:.25;transform:translateY(10px)}}textarea{width:100%;margin:12px 0;resize:vertical}p,output{color:#b3c3bb}output{display:block;margin:10px 0}h2{font-size:20px;margin:12px 0}summary{cursor:pointer;font-weight:bold;padding:10px 0}#hits button,#saved button{margin:5px;max-width:100%;overflow-wrap:anywhere}#saved{max-height:200px;overflow:auto}input[type=color]{height:44px;padding:5px}#info{font-weight:600} @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}input[type=file],input[type=text]{min-width:0;width:100%;flex:auto}#frame strong{font-size:18px}#frame{grid-template-columns:minmax(0,1fr)}iframe{min-width:0}body{padding:15px}article{padding:12px}#stage{height:230px;padding:86px 0}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<header><strong><b>ı▎▊▎ı</b> Verso　<small>CLIPES</small></strong><a id="back" href="./">← Voltar ao Hub</a></header>
+<form id="search"><input id="q" type="text" placeholder="Cole um link do YouTube ou procure um clipe salvo" aria-label="Link ou título" required maxlength="600"><button class="on">Abrir</button><a id="find" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=musica">Buscar no YouTube ↗</a></form>
+<output id="info" role="status">Cole o link de um vídeo para assistir aqui. A disponibilidade depende do YouTube.</output>
+<div id="hits"></div>
+<main><article><small>PLAYER　 /　 YouTube</small><div id="frame"><strong>♫　Seu próximo clipe</strong></div>
+<h2 id="title">Escolha um vídeo</h2><div class="row"><button id="example">▶　Don't Forget</button><button id="save">Salvar clipe</button><button id="remove">Remover</button></div>
+<p>Minha coleção neste dispositivo</p><div id="saved"></div></article>
+<article><div class="row"><small>LETRA AO VIVO</small><select id="look" aria-label="Estilo"><option value="classic">Verso</option><option value="neon">Neon</option><option value="serif">Romântico</option><option value="bold">Impacto</option><option value="calm">Suave</option></select><input type="color" id="color" value="#63ffad" aria-label="Cor"></div>
+<div id="stage">A letra sincronizada aparece aqui. Clique em um verso para ouvi-lo novamente.</div>
+<div class="row"><button id="minus">− 0,2 s</button><span id="shift">0,0 s</span><button id="plus">+ 0,2 s</button><button id="reset">Zerar</button></div></article></main>
+<article><small>ESTÚDIO　 /　 LETRAS</small>
+<form id="lookup"><input type="text" id="song" placeholder="Título e artista" required maxlength="120"><button>Buscar letra no LRCLIB</button><label class="file">Abrir LRC<input hidden type="file" id="lrcfile" accept=".lrc,.txt"></label></form><div id="matches"></div>
+<details><summary>✦　Gerar letra com IA usando meu áudio</summary><p>Escolha a mesma gravação do clipe, com até 15 minutos. A IA processa o arquivo neste aparelho e baixa o modelo no primeiro uso. Sem extração do YouTube.</p>
+<div class="row"><input type="file" id="audio" accept="audio/*"><select id="lang"><option value="portuguese">Português</option><option value="english">Inglês</option><option value="spanish">Espanhol</option></select><select id="model"><option>base</option><option>small</option></select><button id="ai" class="on">Gerar letra</button><button id="cancel" hidden>Cancelar</button></div></details>
+<output id="msg" role="status"></output>
+<textarea id="lyrics" rows="6" maxlength="80000" placeholder="[00:01.00]Primeiro verso&#10;[00:04.50]Segundo verso"></textarea>
+<div class="row"><button id="stamp">Marcar linha agora</button><button id="export">↓ LRC</button><button id="transfer">↓ Projeto do Verso</button><label class="file">Importar projeto<input type="file" hidden id="import" accept=".json"></label></div><p>Use “Salvar clipe” para guardar sua edição neste aparelho. O projeto leva o link, a letra, a cor, o estilo e o ajuste de tempo entre site e PC.</p></article>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), info=s=>$('info').textContent=s,msg=s=>$('msg').textContent=s,box=$('lyrics'),stage=$('stage'),valid=id=>/^[\w-]{11}$/.test(id)
+let id='',player,ready=false,offset=0,active=-1,lines=[],lib={},job,timer,seq=0,dirty=false,request=0
+if(location.hostname==='verso.local')$('back').hidden=true
+try{lib=JSON.parse(localStorage.versoClips||'{}')}catch{}
+function parseID(s){
+ if(valid(s))return s
+ try{let u=new URL(/^https?:/.test(s)?s:'https://'+s),h=u.hostname.replace(/^(www|music|m)\./,''),p=u.pathname.split('/')
+ let v=h==='youtu.be'?p[1]:['youtube.com','youtube-nocookie.com'].includes(h)?(p[1]==='watch'?u.searchParams.get('v'):['shorts','live','embed'].includes(p[1])?p[2]:''):''
+ return valid(v)?v:''}catch{return ''}
+}
+function btn(root,text,fn){let b=document.createElement('button');b.textContent=text;b.onclick=fn;root.append(b);return b}
+function saved(){let s=$('saved');s.replaceChildren();for(let v of Object.values(lib).reverse())btn(s,v.title,()=>openVideo(v.id,v));if(!s.children.length)s.textContent='Nenhum clipe salvo.'}
+function project(){return {id,title:$('title').textContent,lyrics:box.value,offset,look:$('look').value,color:$('color').value}}
+function store(){try{localStorage.versoClips=JSON.stringify(lib);saved();dirty=false;info('Coleção atualizada.')}catch{info('Sem espaço para salvar. Exporte o projeto.')}}
+$('save').onclick=()=>{if(!id)return info('Abra um vídeo primeiro.');lib[id]=project();store()}
+$('remove').onclick=()=>{if(lib[id]&&confirm('Remover este clipe da coleção?')){delete lib[id];store()}}
+function openVideo(v,data=lib[v]||{}){
+ if(!valid(v)||dirty&&!confirm('Sair da edição sem salvar?'))return
+ stop();request++;$('matches').replaceChildren();$('hits').replaceChildren();msg('');id=v;ready=false;player?.destroy?.();player=null
+ $('title').textContent=data.title||'YouTube • '+v;$('song').value=data.title||'';$('q').value='https://youtu.be/'+v
+ $('look').value=data.look||'classic';$('color').value=data.color||'#63ffad';offset=Number(data.offset)||0;box.value=data.lyrics||'';render();dirty=false
+ info('Carregando player do YouTube…');$('frame').innerHTML='<div id="yt"></div>'
+ if(window.YT?.Player)mount()
+ else if(!$('ytapi')){let a=document.createElement('script');a.id='ytapi';a.src='https://www.youtube.com/iframe_api';a.onerror=()=>{a.remove();info('Falha de conexão. Abra o link novamente.')};document.head.append(a)}
+}
+function mount(){
+ let v=id
+ player=new YT.Player('yt',{videoId:v,width:'100%',height:'100%',playerVars:{origin:location.origin,playsinline:1,controls:1},events:{
+ onReady:e=>{if(e.target!==player)return;ready=true;info('Dê play no vídeo. Use o estúdio abaixo para adicionar a letra.');meta()},
+ onError:e=>{if(e.target===player)info('Vídeo indisponível ou incorporação bloqueada pelo YouTube ('+e.data+'). Tente outra versão.')},
+ onStateChange:()=>{meta();tick()}}})
+}
+window.onYouTubeIframeAPIReady=mount
+function meta(){const t=player?.getVideoData?.()?.title;if(t){$('title').textContent=t;if(!$('song').value)$('song').value=t.replace(/\s*[(\[].*$/,'')}}
+$('example').onclick=()=>openVideo('YLeid-bIRQA')
+$('q').oninput=()=>{$('find').href='https://www.youtube.com/results?search_query='+encodeURIComponent($('q').value)}
+$('search').onsubmit=async e=>{e.preventDefault();let q=$('q').value.trim(),v=parseID(q),hits=$('hits');hits.replaceChildren();if(v)return openVideo(v)
+ for(let d of Object.values(lib))if(d.title.toLowerCase().includes(q.toLowerCase()))btn(hits,d.title,()=>openVideo(d.id,d))
+ if(/don't forget/i.test(q))btn(hits,"Don't Forget",()=>openVideo('YLeid-bIRQA'))
+ info(hits.children.length?'Resultados locais.':'Use “Buscar no YouTube” e cole o link aqui.')
+}
+function time(){return ready?player.getCurrentTime():0}
+function stamp(t){let n=Math.max(0,Math.round(t*100));return '['+String(Math.floor(n/6000)).padStart(2,'0')+':'+(n%6000/100).toFixed(2).padStart(5,'0')+']'}
+function render(){
+ dirty=true;active=-1;lines=[];stage.replaceChildren();stage.className=$('look').value;stage.style.setProperty('--accent',$('color').value);$('shift').textContent=(offset/1000).toFixed(1)+' s'
+ for(let l of box.value.split('\n')){let re=/\[(\d+):(\d+(?:[.,]\d+)?)\]/g;for(let a of l.matchAll(re))lines.push({t:+a[1]*60+Number(a[2].replace(',','.')),s:l.replace(re,'').trim()})}
+ lines.sort((a,b)=>a.t-b.t);for(let l of lines)l.b=btn(stage,l.s,()=>{if(ready)player.seekTo(Math.max(0,l.t+offset/1000),true)})
+ if(!lines.length)stage.textContent=box.value||'Importe uma letra ou gere com seu áudio no estúdio abaixo.';tick()
+}
+function tick(){if(!ready)return;let t=time()-offset/1000,i=lines.findLastIndex(l=>l.t<=t);if(i===active)return;lines[active]?.b.classList.remove('active');active=i;if(i>=0){let b=lines[i].b;b.classList.add('active');stage.scrollTo({top:b.offsetTop-stage.offsetTop-stage.clientHeight/2+b.offsetHeight/2,behavior:'smooth'})}}
+setInterval(tick,120);box.oninput=$('look').onchange=$('color').onchange=render
+for(let [key,d] of [['minus',-200],['plus',200],['reset',0]])$(key).onclick=()=>{offset=d?offset+d:0;render()}
+$('stamp').onclick=()=>{if(!ready)return msg('Abra o clipe primeiro.');let i=box.value.lastIndexOf('\n',box.selectionStart-1)+1,j=box.value.indexOf('\n',i);if(j<0)j=box.value.length;box.setRangeText(stamp(time()-offset/1000)+box.value.slice(i,j).replace(/^\[[^\]]+\]/,''),i,j,'end');box.selectionEnd=Math.min(box.value.length,box.selectionEnd+1);box.selectionStart=box.selectionEnd;render()}
+function use(s){if(!box.value||confirm('Substituir a letra em edição?')){box.value=s;render()}}
+$('lookup').onsubmit=async e=>{e.preventDefault();let n=++request,m=$('matches');m.replaceChildren();msg('Procurando letras sincronizadas…')
+ try{let r=await fetch('https://lrclib.net/api/search?q='+encodeURIComponent($('song').value),{signal:AbortSignal.timeout(14000)});if(!r.ok)throw Error();let data=await r.json();if(n!==request)return
+ for(let a of data.filter(a=>a.syncedLyrics).slice(0,8))btn(m,a.artistName+' • '+a.trackName+' · '+Math.round(a.duration)+' s',()=>use(a.syncedLyrics))
+ msg(m.children.length?'Confira a duração e escolha a gravação.':'Sem letra sincronizada. Tente só o título ou use a IA.')
+ }catch{if(n===request)msg('Busca indisponível. Tente novamente ou abra um LRC.')}}
+function file(key,fn){$(key).onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>500000)throw Error();fn(await f.text())}catch{msg('Arquivo inválido ou maior que 500 KB.')}}}
+file('lrcfile',use);file('import',s=>{let p=JSON.parse(s);if(!valid(p.id)||typeof p.lyrics!=='string'||!['classic','bold','serif','neon','calm'].includes(p.look)||!/^#[0-9a-f]{6}$/i.test(p.color)||!Number.isFinite(p.offset))throw Error();openVideo(p.id,p)})
+function download(s,ext){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/plain;charset=utf-8'}));a.download='Verso-'+(id||'letra')+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('export').onclick=()=>download(lines.length?lines.map(l=>stamp(l.t+offset/1000)+l.s).join('\n'):box.value,'.lrc')
+$('transfer').onclick=()=>id?download(JSON.stringify(project()),'.verso.json'):msg('Abra um vídeo primeiro.')
+function stop(){seq++;clearTimeout(timer);job?.terminate();job=null;$('ai').disabled=false;$('cancel').hidden=true}
+$('cancel').onclick=()=>{stop();msg('Geração cancelada.')}
+$('ai').onclick=async()=>{let f=$('audio').files[0];if(!f)return msg('Escolha o arquivo de áudio da gravação.');let n=++seq;$('ai').disabled=true;$('cancel').hidden=false;msg('Preparando áudio…')
+ function fail(s){if(seq===n){stop();msg(s)}}
+ function watch(){clearTimeout(timer);timer=setTimeout(()=>fail('Sem resposta da IA. Tente o modelo base.'),300000)}watch()
+ try{let ctx=new AudioContext({sampleRate:16000}),a;try{a=await ctx.decodeAudioData(await f.arrayBuffer())}finally{await ctx.close()}if(seq!==n)return
+ if(a.duration>900.05)return fail('O limite é de 15 minutos.')
+ let data=new Float32Array(a.length);for(let c=0;c<a.numberOfChannels;c++){let d=a.getChannelData(c);for(let i=0;i<a.length;i++)data[i]+=d[i]/a.numberOfChannels}
+ job=new Worker('worker.js',{type:'module'});job.onerror=()=>fail('Falha ao carregar a IA. Confira a conexão.');job.onmessage=({data:r})=>{if(seq!==n)return;if(r.status){watch();return msg(r.status)}if(r.error)return fail(r.error)
+ let out=[],g=[];function flush(){if(g.length)out.push(stamp(g[0].timestamp[0])+g.map(w=>w.text.trim()).join(' '));g=[]}
+ for(let w of r.words){if(g.length&&(g.length>=5||w.timestamp[0]-g.at(-1).timestamp[1]>.45))flush();g.push(w)}flush();stop();if(out.length)use(out.join('\n'));msg(out.length?'Confira a sincronização antes de salvar.':'Nenhuma voz detectada.')}
+ job.postMessage({data,language:$('lang').value,model:$('model').value},[data.buffer])
+ }catch(e){fail('Erro ao processar áudio. '+e.message)}}
+saved()
+function acceptVideo(url){let v=parseID(url);if(v)openVideo(v);else info('Use o link de um vídeo individual.')}
+const initial=new URLSearchParams(location.search).get('q')
+if(initial&&!parseID(initial)){$('q').value=initial;$('q').oninput();$('song').value=initial;$('search').requestSubmit()}
+if(initial&&parseID(initial))acceptVideo(initial)
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ready)player.pauseVideo()})
+</script></html>

@@ -67,6 +67,8 @@ function boundTrack(s){
  const track=localRecordings.get(songKey(s))
  return typeof playQueue!=='undefined'&&playQueue.includes(track)?track:null
 }
+function openVersoClips(q){location.href='clipes.html?q='+encodeURIComponent(q.trim().slice(0,180))}
+$('openClips').onclick=()=>openVersoClips($('search').value)
 function songRow(s,i,rows,known){
  const key=songKey(s),pc=installed(s),full=official(s),file=boundTrack(s)
  const act=()=>file?playItem(file):full?openPublic(s,rows):choose(s)
@@ -88,6 +90,7 @@ function songRow(s,i,rows,known){
   b.title='Abrir no editor de letras'
   wrap.append(button('＋ Usar meu áudio',()=>useRecording(s)),button(known.has(key)?'Ver letra':'Criar letra',()=>choose(s)))
  }
+ if(!file&&!pc&&!full)wrap.append(button('Clipes',()=>openVersoClips(s.title+' '+s.artist)))
  return wrap
 }
 addEventListener('hashchange',()=>{
